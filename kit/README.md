@@ -40,5 +40,7 @@
   `https://raw.githubusercontent.com/team-sekaoku/sekaoku-media/main/videos/<ファイル名>`
 - このリポジトリは公開。置いた動画はURLを知っていれば見られるので、承認前の素材を他に置かない
 - Buffer 組織「My organization」、YouTube「SEKAOKU」channelId `6b11fe4e8541f09ecb395595`、TikTok「sekaoku」channelId `6b11fdfa8541f09ecb394b84`
-- 承認前は両方とも下書き（saveToDraft）。承認されたら edit_post の mode shareNow で公開し、get_post で公開URLを取る
+- 2026-12-06から承認なしで自動公開（担当者了承済み）。公開前の自己チェックに通ったら、両方とも create_post の schedulingType automatic・mode shareNow で公開し、get_post で公開URLを取る。チェックに引っかかったときだけ下書き（saveToDraft）にして担当者に知らせる
+- TikTok の「あなたのブランド」は Buffer から設定できないためオフのまま（担当者了承済み）。動画内の【PR】表示とキャプションの注記で宣伝であることを示す
+- 下書きを後から公開するときは edit_post に mode shareNow と saveToDraft false の両方を付ける（付けないと下書きのまま残る）
 - `experiments/log.csv` に1行追加して push する
