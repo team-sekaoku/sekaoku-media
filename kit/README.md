@@ -41,7 +41,8 @@
 - このリポジトリは公開。置いた動画はURLを知っていれば見られるので、承認前の素材を他に置かない
 - Buffer 組織「My organization」、YouTube「SEKAOKU」channelId `6b11fe4e8541f09ecb395595`、TikTok「sekaoku」channelId `6b11fdfa8541f09ecb394b84`
 - 2026-12-06から YouTube は承認なしで自動公開（担当者了承済み）。公開前の自己チェックに通ったら create_post の schedulingType automatic・mode shareNow で公開し、get_post で公開URLを取る
-- TikTok は通知型（schedulingType notification・mode shareNow）。Buffer の通知から担当者が TikTok アプリで「コンテンツの開示」→「あなたのブランド」とAI生成ラベルをオンにして手動投稿する（「あなたのブランド」は Buffer から設定できないため）
+- 2026-12-07から TikTok は Postiz から自動公開（担当者了承済み）。Postiz の TikTok「SEKAOKU」（tiktok-business、id `cmxblm0i8137kl407rfh17fbw`）に uploadFromUrlTool → integrationSchedulePostTool（type now、DIRECT_POST、brand_organic_toggle true、video_made_with_ai true、brand_content_toggle false、privacy_level PUBLIC_TO_EVERYONE）。UPLOAD は設定が捨てられるので使わない。TikTok Business の動画には非公開設定が効かない（テストでも公開になる）
+- Postiz で公開できないときだけ、Buffer の TikTok「sekaoku」へ通知型で送り、担当者が「あなたのブランド」をオンにして手動投稿する
 - 自己チェックに引っかかったときは両方とも下書き（saveToDraft）にして担当者に知らせる
 - 下書きを後から公開するときは edit_post に mode shareNow と saveToDraft false の両方を付ける（付けないと下書きのまま残る）
 - `experiments/log.csv` に1行追加して push する
