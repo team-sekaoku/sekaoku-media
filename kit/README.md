@@ -64,7 +64,8 @@
 - このリポジトリは公開。置いた動画はURLを知っていれば見られるので、承認前の素材を他に置かない
 - Buffer 組織「My organization」、YouTube「SEKAOKU」channelId `6b11fe4e8541f09ecb395595`、TikTok「sekaoku」channelId `6b11fdfa8541f09ecb394b84`
 - 2026-12-06から YouTube は承認なしで自動公開（担当者了承済み）。公開前の自己チェックに通ったら create_post の schedulingType automatic・mode shareNow で公開し、get_post で公開URLを取る
-- 2026-12-07から TikTok は Postiz から自動公開（担当者了承済み）。Postiz の TikTok「SEKAOKU」（tiktok-business、id `cmxblm0i8137kl407rfh17fbw`）に uploadFromUrlTool → integrationSchedulePostTool（type now、DIRECT_POST、brand_organic_toggle true、video_made_with_ai true、brand_content_toggle false、privacy_level PUBLIC_TO_EVERYONE）。UPLOAD は設定が捨てられるので使わない。TikTok Business の動画には非公開設定が効かない（テストでも公開になる）
+- 2026-12-08から公開時刻は毎日 朝7:30（日本時間）に固定（担当者決定。テストの条件をそろえるため）。YouTube は create_post の mode customScheduled・dueAt `YYYY-MM-DDT07:30:00+09:00`、TikTok は Postiz の type schedule・date はその日本時間7:30をUTCにした時刻（前日22:30）。制作が7:25を過ぎたら予約せず、その場で公開（shareNow / type now）。予約したら send_later で同じセッションに7:40に戻り、公開できたかを確かめてから報告する
+- 2026-12-07から TikTok は Postiz から自動公開（担当者了承済み）。Postiz の TikTok「SEKAOKU」（tiktok-business、id `cmxblm0i8137kl407rfh17fbw`）に uploadFromUrlTool → integrationSchedulePostTool（type schedule ※上の7:30ルール、DIRECT_POST、brand_organic_toggle true、video_made_with_ai true、brand_content_toggle false、privacy_level PUBLIC_TO_EVERYONE）。UPLOAD は設定が捨てられるので使わない。TikTok Business の動画には非公開設定が効かない（テストでも公開になる）
 - Postiz で公開できないときだけ、Buffer の TikTok「sekaoku」へ通知型で送り、担当者が「あなたのブランド」をオンにして手動投稿する
 - 自己チェックに引っかかったときは両方とも下書き（saveToDraft）にして担当者に知らせる
 - 下書きを後から公開するときは edit_post に mode shareNow と saveToDraft false の両方を付ける（付けないと下書きのまま残る）
