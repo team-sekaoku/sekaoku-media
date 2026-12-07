@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<style>
+html,body{margin:0;background:#000}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#111;
+  font-family:'Noto Sans CJK JP','Noto Color Emoji',sans-serif;font-weight:900;color:#fff}
+#stage *{position:absolute;box-sizing:border-box}
+.c{white-space:nowrap;line-height:1.05;text-align:center}
+.full{left:0;top:0;width:1080px;height:1920px}
+svg{overflow:visible}
+</style></head><body><div id="stage"></div>
+<script>
+const BEAT=0.4;
+const Y='#FFE600',P='#E6004F',C='#00E5FF',K='#0B0B12',R='#FF2D2D',G='#35E06A';
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const pr=(t,a,b)=>cl((t-a)/(b-a));
+const lerp=(a,b,x)=>a+(b-a)*x;
+const eo=x=>1-Math.pow(1-x,3);
+const back=x=>{const c=2.4;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const pop=(t,t0,d=0.22)=>t<t0?0:back(pr(t,t0,t0+d));
+const slam=(t,t0,d=0.16)=>t<t0?0:lerp(3.2,1,eo(pr(t,t0,t0+d)));   // scale from big to 1
+const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const shake=(t,t0,d,a)=>{if(t<t0||t>t0+d)return[0,0];const k=1-(t-t0)/d,f=Math.floor(t*30+0.01);return[(rnd(f)*2-1)*a*k,(rnd(f+99)*2-1)*a*k]};
+const wob=(t,sp=6,a=3)=>Math.sin(t*sp)*a;
+
+function txt(s,o){ // centered text
+  const {x=540,y=960,size=100,color='#fff',stroke=K,sw=0,rot=0,sc=1,op=1,skew=0,ls=0,shadow=''}=o;
+  if(sc<=0||op<=0)return'';
+  return `<div class="c" style="left:${x}px;top:${y}px;font-size:${size}px;color:${color};opacity:${op};letter-spacing:${ls}px;
+  ${sw?`-webkit-text-stroke:${sw}px ${stroke};paint-order:stroke fill;`:''}${shadow?`text-shadow:${shadow};`:''}
+  transform:translate(-50%,-50%) rotate(${rot}deg) skewX(${skew}deg) scale(${sc})">${s}</div>`;
+}
+function box(o){const {x,y,w,h,bg='#fff',r=0,rot=0,sc=1,op=1,border='',inner='',extra=''}=o;
+  if(sc<=0||op<=0)return'';
+  return `<div style="left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px;background:${bg};border-radius:${r}px;opacity:${op};
+  ${border?`border:${border};`:''}transform:rotate(${rot}deg) scale(${sc});${extra}">${inner}</div>`;}
+function burst(t,c1,c2,sp=25,cy=45){return `<div class="full" style="background:repeating-conic-gradient(from ${t*sp}deg at 50% ${cy}%, ${c1} 0 10deg, ${c2} 10deg 20deg)"></div>
+  <div class="full" style="background:radial-gradient(circle at 50% ${cy}%, rgba(255,255,255,.28), rgba(0,0,0,0) 45%, rgba(0,0,0,.45) 100%)"></div>`;}
+function flat(c){return `<div class="full" style="background:${c}"></div>`}
+function emo(e,x,y,size,sc=1,rot=0,op=1){if(sc<=0)return'';return `<div class="c" style="left:${x}px;top:${y}px;font-size:${size}px;opacity:${op};font-family:'Noto Color Emoji';font-weight:400;transform:translate(-50%,-50%) rotate(${rot}deg) scale(${sc})">${e}</div>`}
+
+const A='../assets/';
+const IT={luna:{img:'luna.jpg',bg:'#fff',dom:2200,ovs:3600},mirei:{img:'mirei.jpg',bg:'#F1ECE9',dom:5000,ovs:8000},alto:{img:'alto.jpg',bg:'#fff',dom:7800,ovs:12000}};
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+function card(kind,x,y,sc=1,rot=0,o={}){if(sc<=0)return'';const it=IT[kind],w=300,h=400;
+  return `<div style="left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px;background:${it.bg};border:12px solid ${K};border-radius:30px;overflow:hidden;opacity:${o.op??1};transform:rotate(${rot}deg) scale(${sc});${o.filter?`filter:${o.filter};`:''}${o.glow?`box-shadow:0 0 60px 20px ${o.glow};`:''}">
+  <img src="${A+it.img}" style="left:8px;top:8px;width:260px;height:360px;object-fit:contain;${o.blur?`filter:blur(${o.blur}px);`:''}"></div>`;}
+function phone(src,x,y,w,sc=1,rot=0,extra=''){if(sc<=0)return'';const h=w*2.08;
+  return `<div style="left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px;background:#F7F4F2;border:14px solid ${K};border-radius:${w*0.13}px;overflow:hidden;transform:rotate(${rot}deg) scale(${sc});box-shadow:0 30px 60px rgba(0,0,0,.45)">
+  <img src="${A+src}.jpg" style="left:0;top:0;width:${w-28}px;height:${(w-28)*1342/620}px">${extra}</div>`;}
+function price(label,n,x,y,size=124,color=Y,sc=1){
+  return txt(`<span style="position:static;font-size:${size*0.42}px;color:#fff">${label}</span> ${fmt(n)}<span style="position:static;font-size:${size*0.42}px;color:#fff">円</span>`,{x,y,size,color,sw:20,sc});}
+
+const CAPS=[[5.1, 7.2, "また値下げ交渉かよ", 0], [12.3, 13.6, "同じのが8,000円！", 0], [13.6, 15.3, "プラス3,000円！", 0], [16.8, 18.6, "アメリカに売れたぁ！", 0], [18.6, 21.0, "売上8,000円！", 0]];
+function caption(t){
+  for(const [a,b,s] of CAPS){ if(t>=a&&t<b){
+    const n=[...s], k=Math.ceil(n.length*pr(t,a,a+Math.min(1.4,(b-a)*0.6)));
+    const html=n.map((ch,i)=>`<span style="position:static;color:${i<k?Y:'#fff'}">${ch}</span>`).join('');
+    const size=n.length>13?58:n.length>9?66:78;
+    return `<div class="c" style="left:540px;top:1400px;font-size:${size}px;-webkit-text-stroke:16px ${K};paint-order:stroke fill;transform:translate(-50%,-50%) scale(${lerp(1.25,1,eo(pr(t,a,a+0.12)))})">${html}</div>`;
+  }} return '';
+}
+function mosaic(x,y,w,h,t,seed=0){let s='';const n=6,m=3,cw=w/n,ch=h/m;const cols=[Y,P,C,'#fff','#7A5CFF',G];
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++){const k=Math.floor(rnd(i*7+j*13+seed+Math.floor(t*8)*3)*cols.length);
+    s+=`<div style="left:${x-w/2+i*cw}px;top:${y-h/2+j*ch}px;width:${cw+1}px;height:${ch+1}px;background:${cols[k]}"></div>`;}return s;}
+function hud(t){
+  if(t<5.2||t>=45.2)return'';
+  const round=t<17.2?1:t<29.2?2:3, a=round===1?5.2:round===2?17.2:29.2, b=round===1?17.2:round===2?29.2:45.2;
+  const col=round===3?P:round===2?C:Y;
+  let s=box({x:540,y:236,w:1000,h:96,bg:K,r:48,border:'6px solid #fff'});
+  s+=box({x:540-500+8+(984*pr(t,a,b))/2,y:236,w:984*pr(t,a,b),h:80,bg:col,r:40,op:.35});
+  s+=txt(`ROUND ${round}<span style="position:static;font-size:38px;opacity:.7"> /3</span>`,{x:210,y:236,size:54,color:col,skew:-8});
+  s+=txt('ラスト',{x:590,y:236,size:40,color:'#fff'});
+  if(t<42){s+=mosaic(820,236,260,60,t,5);s+=txt('＋？？？？円',{x:820,y:236,size:40,color:K});}
+  else s+=txt('+4,200円',{x:820,y:234,size:56,color:Y,sc:pop(t,42)});
+  s+=txt('※金額はアプリ内のサンプル表示です。販売・価格を保証するものではありません',{x:540,y:1508,size:24,color:'#fff',op:.8,sw:6});
+  return s;
+}
+function roundTitle(t,t0,n,kind,name,c1,c2){
+  let s=burst(t,c1,c2,60); const sh=shake(t,t0,0.25,30);
+  s+=txt(`ROUND ${n}`,{x:540+sh[0],y:500+sh[1],size:220,color:'#fff',sw:28,skew:-10,sc:slam(t,t0)});
+  s+=card(kind,540,900,1.25*pop(t,t0+0.2),wob(t,8,4));
+  s+=box({x:540,y:1240,w:name.length*74+90,h:120,bg:K,r:20,rot:-3,sc:pop(t,t0+0.4)});
+  s+=txt(name,{x:540,y:1240,size:70,color:Y,rot:-3,sc:pop(t,t0+0.4)});
+  return s;
+}
+function listing(t,t0,step){
+  const i=Math.min(3,Math.floor((t-t0)/step)); const tt=t0+i*step, l=t-tt;
+  const D=[['📸','撮る',C,'#0A6C8A','s01_detail'],['✍️','日本語で書く',Y,'#C99700','s05_translate'],['👆','ポチ',P,'#8F0032','s03_home'],['🚀','出品完了!',G,'#0E8A3A',null]][i];
+  let s=burst(t,D[2],D[3],90);
+  if(D[4]){s+=phone(D[4],540,760,400,pop(t,tt,0.14),-6+wob(t,14,2));s+=emo(D[0],860,520,220,pop(t,tt+0.05,0.14),wob(t,20,6));}
+  else s+=emo(D[0],540,700,360,pop(t,tt,0.14),wob(t,20,6));
+  s+=txt(D[1],{x:540,y:1160,size:D[1].length>4?150:240,color:'#fff',sw:30,sc:slam(t,tt,0.12),rot:-4});
+  if(i<3)s+=txt(`${i+1}/3`,{x:160,y:400,size:80,color:K});
+  if(i===0)s+=`<div class="full" style="background:#fff;opacity:${1-pr(l,0,0.15)}"></div>`;
+  return s;
+}
+function globe(x,y,r,t){
+  let s=`<div style="left:${x-r}px;top:${y-r}px;width:${2*r}px;height:${2*r}px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,#5BC8FF,#1466E0 60%,#0A2E8A);border:12px solid ${K}">`;
+  const blobs=[[0.1,0.3,0.5,0.3],[0.55,0.55,0.4,0.35],[0.95,0.25,0.45,0.25],[1.35,0.6,0.35,0.3],[1.7,0.35,0.4,0.28]];
+  for(const [bx,by,bw,bh] of blobs){const px=(((bx-t*0.25)%2)+2)%2;
+    s+=`<div style="left:${(px-0.5)*2*r}px;top:${by*2*r}px;width:${bw*2*r}px;height:${bh*2*r}px;border-radius:45% 55% 50% 40%;background:#3EE07A;border:8px solid ${K}"></div>`;}
+  s+=`<div style="left:0;top:0;width:100%;height:100%;border-radius:50%;box-shadow:inset -40px -40px 80px rgba(0,0,30,.5)"></div></div>`;
+  return s;
+}
+const NAMES={'🇺🇸':'アメリカ','🇹🇼':'台湾','🇫🇷':'フランス'};
+function flagBadge(f,x,y,t,t0,size=150,label=true){
+  const p=pop(t,t0,0.2); if(p<=0)return''; const ring=pr(t,t0,t0+0.35);
+  let s=`<div style="left:${x-size}px;top:${y-size}px;width:${2*size}px;height:${2*size}px;border-radius:50%;border:10px solid ${Y};opacity:${1-ring};transform:scale(${0.4+ring*0.9})"></div>`;
+  s+=box({x,y,w:size*1.25,h:size*1.25,bg:'#fff',r:size,border:`8px solid ${K}`,sc:p});
+  s+=emo(f,x,y+4,size*0.8,p,wob(t+x,9,6));
+  if(label&&NAMES[f])s+=txt(NAMES[f]+'!',{x,y:y+size*0.88,size:46,color:Y,sw:12,sc:p,rot:-4});
+  return s;
+}
+function coins(t,t0,x,y,n=8,seed=0){let s='';const l=t-t0;if(l<0||l>0.8)return'';
+  for(let i=0;i<n;i++){const a=rnd(i+seed)*6.28,v=300+rnd(i+seed+50)*500;const px=x+Math.cos(a)*v*l,py=y+Math.sin(a)*v*l+900*l*l;
+    s+=emo('🪙',px,py,70,1,l*400*(i%2?1:-1),1-pr(l,0.5,0.8));}return s;}
+function confetti(t,t0,n=90){let s='';const l=t-t0;if(l<0)return'';const cols=[Y,P,C,G,'#fff','#7A5CFF'];
+  for(let i=0;i<n;i++){const x=rnd(i)*1080+Math.sin(l*3+i)*40,y=-100-rnd(i+200)*900+l*(500+rnd(i+400)*500);
+    if(y<-40||y>1960)continue;
+    s+=`<div style="left:${x}px;top:${y}px;width:${18+rnd(i+9)*20}px;height:${30+rnd(i+3)*24}px;background:${cols[i%6]};transform:rotate(${l*300*(rnd(i+7)-.5)*4+i*40}deg) scaleX(${Math.cos(l*8+i)})"></div>`;}return s;}
+
+function sHook(t){
+  let s=flat('#141826')+`<div class="full" style="background:radial-gradient(circle at 50% 60%,#33405f,#0b0e18 70%)"></div>`;
+  const frozen=t>=0.8, tf=Math.min(t,0.8), sh=shake(t,0.8,0.5,40);
+  s+=`<div class="full" style="transform:translate(${sh[0]}px,${sh[1]}px)">`;
+  const bo=pr(t,-0.8,-0.5), bs=lerp(0.8,1,eo(pr(t,-0.8,-0.3)));
+  s+=box({x:540,y:1160,w:640,h:360,bg:'#6b7285',r:24,border:`14px solid ${K}`,op:bo,sc:bs});
+  s+=box({x:540,y:975,w:720,h:70,bg:'#8a91a6',r:16,border:`14px solid ${K}`,op:bo,sc:bs});
+  s+=txt('国内フリマ',{x:540,y:1105,size:96,color:'#d7dbe6',sw:16,op:bo,sc:bs});
+  const ty=lerp(-320,640,Math.pow(pr(tf,-0.3,0.8),2));
+  s+=card('mirei',560,ty,0.95,lerp(-40,18,pr(tf,-0.3,0.8)));
+  if(!frozen&&t>0)for(let i=0;i<5;i++)s+=box({x:380+i*80,y:ty-300-rnd(i)*120,w:10,h:140,bg:'#fff',op:.5});
+  s+=`</div>`;
+  if(frozen){
+    s+=`<div class="full" style="background:${R};opacity:${lerp(0.75,0.28,pr(t,0.8,1.1))};mix-blend-mode:multiply"></div>`;
+    s+=`<div class="full" style="border:36px solid ${R};opacity:${0.6+0.4*Math.sin(t*40)}"></div>`;
+    s+=txt('ストップ!!',{x:540+sh[0],y:330+sh[1],size:178,color:'#fff',stroke:R,sw:36,rot:-6,sc:slam(t,0.8)});
+    s+=emo('✋',820,860,260,pop(t,0.9),wob(t,25,4));
+    s+=box({x:540,y:1272,w:760,h:112,bg:Y,r:16,rot:2,sc:pop(t,1.2)});
+    s+=txt('海外のほうが高いかも',{x:540,y:1272,size:64,color:K,rot:2,sc:pop(t,1.2)});
+  }
+  return s;
+}
+function sRules(t){
+  let s=burst(t,'#3B1FA8','#5B34E6',40); const sh=shake(t,2,0.25,24);
+  s+=txt('同じグッズの',{x:540+sh[0],y:400+sh[1],size:120,color:'#fff',sw:24,sc:slam(t,2.0)});
+  s+=txt('海外相場を見てみた',{x:540,y:545,size:108,color:Y,sw:24,rot:-3,sc:slam(t,2.6)});
+  s+=emo('🌍',940,700,150,pop(t,2.8),t*90);
+  const ks=['luna','mirei','alto'];
+  for(let i=0;i<3;i++){const t0=3.4+i*0.4,p=pop(t,t0);const x=200+i*340,y=990+(i===2?wob(t,30,4):0);
+    const big=i===2?lerp(1,1.1,pr(t,4.4,4.6))+0.03*Math.sin(t*20):1;
+    s+=card(ks[i],x,y,p*big,(i-1)*4,i===2?{blur:16}:{});
+    s+=box({x:x-110,y:y-180,w:90,h:90,bg:[Y,C,P][i],r:45,border:`8px solid ${K}`,sc:p});
+    s+=txt(String(i+1),{x:x-110,y:y-182,size:60,color:K,sc:p});
+    if(i===2&&t>=4.4){s+=mosaic(x,y+250,280,84,t,9);s+=txt('＋？？？？円',{x,y:y+250,size:44,color:K});
+      s+=`<div style="left:${x-185}px;top:${y-235}px;width:370px;height:470px;border-radius:44px;border:10px solid #fff;opacity:${0.5+0.5*Math.sin(t*30)}"></div>`;}
+  }
+  return s;
+}
+function sDomestic(t,kind){
+  const it=IT[kind];
+  let s=flat('#5a5d66')+`<div class="full" style="background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 6px,transparent 6px 12px)"></div>`;
+  s+=box({x:540,y:410,w:800,h:130,bg:K,r:65});s+=txt(`国内相場 ${fmt(it.dom)}円`,{x:540,y:410,size:78,color:'#ccc'});
+  s+=card(kind,540,1040,0.85,wob(t,4,2),{filter:'grayscale(1) brightness(.8)'});
+  const msg=(t0,y,m,rot)=>{const p=eo(pr(t,t0,t0+0.18));if(t<t0)return'';const sh=shake(t,t0,0.2,16);
+    return box({x:540+sh[0]+lerp(700,0,p),y:y+sh[1],w:880,h:150,bg:'#fff',r:36,border:`10px solid ${K}`,rot})+emo('💬',180+lerp(700,0,p),y,80)+txt(m,{x:580+lerp(700,0,p),y,size:56,color:K,rot});};
+  s+=msg(6.4,600,'2,000円になりますか？',-2);
+  s+=msg(7.2,780,'1,500円なら即決します',2);
+  if(t>=8.0){const sh=shake(t,8,0.4,36);
+    s+=`<div class="full" style="background:#000;opacity:.45"></div>`;
+    s+=txt('✕',{x:540+sh[0],y:900+sh[1],size:900,color:R,sw:40,sc:slam(t,8.0)});
+    s+=txt('国内はここまで',{x:540,y:1180,size:110,color:'#fff',stroke:R,sw:26,rot:-5,sc:pop(t,8.2)});}
+  return s;
+}
+function sWorld(t,t0,kind,flags,step,label,c1,c2){
+  const it=IT[kind]; let s=burst(t,c1,c2,50,40);
+  s+=globe(540,860,280,t);
+  const n=flags.length; let prog=0,last=-9;
+  flags.forEach((f,i)=>{const ft=t0+0.4+i*step; if(t>=ft)last=ft; prog+=eo(pr(t,ft,ft+0.3))/n;
+    const a=-Math.PI/2+(i/n)*Math.PI*2+0.5, R2=n>4?400:380;
+    s+=flagBadge(f,540+Math.cos(a)*R2*(n>4?0.98:1),860+Math.sin(a)*R2*0.9,t,ft,n>4?100:135,label);
+    s+=coins(t,ft,540,860,5,i*10);});
+  const sh=shake(t,last,0.18,22);
+  s+=card(kind,540+sh[0],865+sh[1],0.62+0.1*(1-pr(t,last,last+0.2)),wob(t,10,5));
+  s+=price('海外相場',lerp(it.dom,it.ovs,prog),540,400,124,Y,1+0.1*(1-pr(t,last,last+0.2)));
+  return s;
+}
+function sResult(t,t0,kind,face,word,prev){
+  const it=IT[kind], d=it.ovs-it.dom; let s=burst(t,P,'#8F0032',80); const sh=shake(t,t0,0.35,40);
+  s+=txt('海外相場だと',{x:540,y:430,size:86,color:'#fff',sw:20,sc:pop(t,t0)});
+  s+=txt(`+${fmt(d*eo(pr(t,t0,t0+0.45)))}<span style="position:static;font-size:110px;color:#fff">円</span>`,{x:540+sh[0],y:660+sh[1],size:250,color:Y,sw:44,sc:slam(t,t0)});
+  s+=box({x:540,y:890,w:900,h:110,bg:K,r:55,sc:pop(t,t0+0.3)});
+  s+=txt(`国内 ${fmt(it.dom)}円 <span style="position:static;color:${Y}">▶ 海外 ${fmt(it.ovs)}円</span>`,{x:540,y:890,size:56,color:'#bbb',sc:pop(t,t0+0.3)});
+  s+=card(kind,prev?760:540,1130,0.62*pop(t,t0+0.4),wob(t,6,6));
+  if(prev){s+=box({x:280,y:1090,w:360,h:150,bg:K,r:24,rot:-6,op:.9});s+=txt('ROUND1',{x:280,y:1055,size:36,color:'#aaa',rot:-6});s+=txt('+1,400円',{x:280,y:1110,size:66,color:'#ccc',rot:-6});
+    s+=txt('↑UP',{x:330,y:1235,size:110,color:G,sw:22,rot:-10,sc:pop(t,t0+0.6)*(1+0.08*Math.sin(t*25))});}
+  const ft=t0+1.2;
+  if(t>=ft){s+=`<div class="full" style="background:#000;opacity:${0.45*pr(t,ft,ft+0.1)}"></div>`;
+    s+=emo(face,540,930,lerp(260,460,eo(pr(t,ft,ft+0.5))),pop(t,ft,0.15),wob(t,30,3));
+    s+=txt(word,{x:540,y:1230,size:170,color:'#fff',stroke:P,sw:34,rot:-6,sc:slam(t,ft+0.15)});
+    s+=txt(`+${fmt(d)}<span style="position:static;font-size:110px;color:#fff">円</span>`,{x:540,y:660,size:250,color:Y,sw:44});}
+  s+=confetti(t,t0,40);
+  return s;
+}
+function sTranslate(t){
+  let s=burst(t,'#0A6C8A','#0E88AD',30); const sh=shake(t,19.2,0.25,24);
+  const w=470,h=w*2.08,py=852, jp=t>=20.8;
+  const hl=jp?`<div style="left:20px;top:${(w-28)*1342/620*0.545}px;width:${w-68}px;height:${(w-28)*1342/620*0.075}px;border:8px solid ${P};border-radius:14px;background:rgba(255,230,0,.25);opacity:${0.6+0.4*Math.sin(t*18)}"></div>`:'';
+  s+=phone('s05_translate',540+sh[0],py+sh[1],w,pop(t,19.2)*(jp?lerp(1,1.06,eo(pr(t,20.8,21))):1),-3,hl);
+  if(t>=20.0&&t<20.8){const s2=shake(t,20,0.8,20);s+=`<div class="full" style="background:#000;opacity:.35"></div>`;s+=emo('😵',760+s2[0],1040+s2[1],240,pop(t,20));s+=txt('英語ムリ!!',{x:420+s2[0],y:1060+s2[1],size:140,color:'#fff',stroke:R,sw:28,rot:-8,sc:slam(t,20)});}
+  if(jp){s+=box({x:800,y:420,w:380,h:104,bg:K,r:52,rot:6,sc:pop(t,20.9)});s+=txt('✨自動翻訳',{x:800,y:420,size:56,color:Y,rot:6,sc:pop(t,20.9)});
+    s+=txt('日本語のまま',{x:300,y:560,size:76,color:'#fff',sw:18,rot:-6,sc:pop(t,21.0)});}
+  if(t>=21.6){const s3=shake(t,21.6,0.3,30);s+=txt('英語力0でOK',{x:540+s3[0],y:1190+s3[1],size:150,color:Y,sw:32,rot:-4,sc:slam(t,21.6)});}
+  return s;
+}
+function sRequest(t){
+  let s=burst(t,'#141a3a','#1f2857',40);
+  const up=eo(pr(t,32.0,32.3));
+  s+=phone('s04_request',540,lerp(2200,852,up),470,1,3);
+  s+=emo('🇺🇸',180,470,150,pop(t,32.3),wob(t,8,8));
+  if(t>=32.4){const sh=shake(t,32.4,0.3,30);
+    s+=box({x:540+sh[0],y:1170+sh[1],w:960,h:150,bg:Y,r:24,rot:-3,sc:slam(t,32.4),border:`10px solid ${K}`});
+    s+=txt('海外から「探してます」',{x:540+sh[0],y:1170+sh[1],size:80,color:K,rot:-3,sc:slam(t,32.4)});}
+  s+=emo('👀',900,520,170,pop(t,32.8),wob(t,20,6));
+  return s;
+}
+const FL=['🇺🇸','🇫🇷','🇩🇪','🇧🇷','🇬🇧','🇰🇷','🇦🇺','🇨🇦','🇮🇹','🇪🇸','🇹🇭','🇸🇬','🇹🇼'];
+function sClimb(t){
+  const l=t-33.6, heat=pr(t,33.6,40), it=IT.alto;
+  const sh=[(rnd(Math.floor(t*30+0.01))*2-1)*heat*14,(rnd(Math.floor(t*30+0.01)+5)*2-1)*heat*14];
+  let s=`<div class="full" style="transform:translate(${sh[0]}px,${sh[1]}px) scale(1.04)">`;
+  s+=`<div class="full" style="background:${C};clip-path:polygon(0 0,62% 0,38% 100%,0 100%)"></div><div class="full" style="background:${P};clip-path:polygon(62% 0,100% 0,100% 100%,38% 100%)"></div>`;
+  s+=`<div class="full" style="background:repeating-linear-gradient(100deg,rgba(255,255,255,.14) 0 30px,transparent 30px 90px);background-position:${t*600}px 0"></div>`;
+  let ticks=0,lastT=33.6; const TT=[]; for(let tt=34.0;tt<40;tt+=(tt<36.8?0.4:0.2))TT.push(tt);
+  TT.forEach(tt=>{if(t>=tt){ticks++;lastT=tt;}});
+  const kick=1-pr(t,lastT,lastT+0.2);
+  // flags pop around the card
+  TT.forEach((tt,i)=>{ if(t<tt||t>tt+1.2)return; const a=rnd(i+3)*6.28, r=330+rnd(i+11)*90;
+    s+=emo(FL[i%FL.length],540+Math.cos(a)*r,880+Math.sin(a)*r*0.75,120,pop(t,tt,0.15),wob(t+i,10,10),1-pr(t,tt+0.8,tt+1.2)); s+=coins(t,tt,540,880,3,i*7);});
+  s+=card('alto',540,880,1.05+0.08*kick,wob(t,12,4)*heat*2,{glow:'rgba(255,230,0,.55)'});
+  // heat bar
+  s+=box({x:540,y:1215,w:900,h:56,bg:K,r:28,border:'6px solid #fff'});
+  const fw=880*lerp(0.08,0.97,ticks/TT.length);
+  s+=box({x:540-440+fw/2,y:1215,w:fw,h:44,bg:Y,r:22}); s+=emo('🔥',540-440+fw,1208,96,1+0.12*Math.sin(t*30));
+  s+=`</div>`;
+  const val=lerp(it.dom,11400,ticks/TT.length);
+  s+=box({x:540,y:420,w:860,h:170,bg:K,r:40,op:.88});
+  s+=price('海外相場',val,540,420,128,Y,1+0.12*kick);
+  if(t>=35.2&&t<36.8)s+=txt('まだ上がる!!',{x:540,y:620,size:150,color:'#fff',stroke:K,sw:34,rot:-6,sc:slam(t,35.2)});
+  if(t>=38.4&&t<40)s+=txt('止まらん!!',{x:540,y:620,size:170,color:Y,stroke:K,sw:34,rot:5,sc:slam(t,38.4)});
+  return s;
+}
+function sCount(t){
+  if(t>=41.8)return flat('#000');
+  const i=Math.floor((t-40)/0.6), t0=40+i*0.6, n=3-i;
+  let s=flat(i%2?'#fff':K);
+  s+=card('alto',540,960,2.6,0,{op:0.16});
+  s+=`<div style="left:${540-420}px;top:${880-420}px;width:840px;height:840px;border-radius:50%;border:30px solid ${R};transform:scale(${lerp(1.3,0.7,pr(t,t0,t0+0.6))});opacity:${1-pr(t,t0+0.3,t0+0.6)}"></div>`;
+  s+=txt(String(n),{x:540,y:880,size:900,color:R,stroke:i%2?K:'#fff',sw:40,sc:slam(t,t0,0.12)});
+  s+=txt('結果は…',{x:540,y:380,size:90,color:i%2?K:'#fff'});
+  return s;
+}
+function sFinal(t){
+  const it=IT.alto; let s=burst(t,Y,'#FFB300',120); const sh=shake(t,42,0.6,50);
+  s+=`<div class="full" style="transform:translate(${sh[0]}px,${sh[1]}px)">`;
+  s+=card('alto',300,560,0.9,wob(t,8,6),{glow:'rgba(255,255,255,.8)'});
+  s+=txt(`+${fmt(4200*eo(pr(t,42,42.5)))}<span style="position:static;font-size:100px;color:#fff">円</span>`,{x:540,y:900,size:215,color:P,stroke:K,sw:46,sc:slam(t,42)});
+  s+=box({x:540,y:1130,w:940,h:120,bg:K,r:60,sc:pop(t,42.4)});
+  s+=txt(`国内 7,800円 <span style="position:static;color:${Y}">▶ 海外 12,000円</span>`,{x:540,y:1130,size:58,color:'#bbb',sc:pop(t,42.4)});
+  s+=`</div>`;
+  const l=t-42; if(l<0.6){const cols=[Y,P,C,'#fff','#7A5CFF',G];for(let i=0;i<60;i++){const a=rnd(i)*6.28,v2=900+rnd(i+30)*1800;
+    s+=`<div style="left:${540+Math.cos(a)*v2*l+(rnd(i+60)-.5)*500-40}px;top:${900+Math.sin(a)*v2*l+(rnd(i+90)-.5)*300-40}px;width:80px;height:80px;background:${cols[i%6]};transform:rotate(${l*600*(rnd(i)-.5)}deg);opacity:${1-pr(l,0.35,0.6)}"></div>`;}}
+  if(t>=43.2){const s2=shake(t,43.2,0.3,30);
+    s+=box({x:760+s2[0],y:520+s2[1],w:470,h:190,bg:'rgba(255,255,255,.85)',r:24,border:`18px solid ${R}`,rot:12,sc:slam(t,43.2)});
+    s+=txt('狙い目!!',{x:760+s2[0],y:520+s2[1],size:118,color:R,rot:12,sc:slam(t,43.2)});}
+  if(t>=44.0)s+=emo('😱',930,715,lerp(120,180,eo(pr(t,44,44.4))),pop(t,44,0.15),wob(t,30,4));
+  s+=confetti(t,42,110);
+  if(l<0.12)s+=`<div class="full" style="background:#fff;opacity:${1-l/0.12}"></div>`;
+  return s;
+}
+function sCombo(t){
+  let s=burst(t,'#1B0B4A','#2A1270',70);
+  const L=[['月額・出品・成約 0円','🆓',45.2,Y],['日本語で出品すればOK','✍️',46.8,C],['QRコードでかんたん発送','📦',48.4,G]];
+  L.forEach(([w,e,t0,c],i)=>{ if(t<t0)return; const y=470+i*250, sh=shake(t,t0,0.3,34), sc=slam(t,t0,0.14);
+    s+=box({x:540+sh[0],y:y+sh[1],w:960,h:200,bg:c,r:30,border:`12px solid ${K}`,rot:(i%2?2:-2),sc});
+    s+=emo(e,150+sh[0],y+sh[1],110,sc);
+    s+=txt(w,{x:610+sh[0],y:y+sh[1],size:w.length>11?62:68,color:K,rot:(i%2?2:-2),sc});
+    s+=txt(`${i+1} HIT`,{x:900,y:y-120,size:56,color:'#fff',sw:12,skew:-10,rot:8,sc:pop(t,t0+0.1)});
+    const fl=pr(t,t0,t0+0.12); if(fl<1)s+=`<div class="full" style="background:#fff;opacity:${0.7*(1-fl)}"></div>`;});
+  if(t>=50.0){const sh=shake(t,50,0.5,40);
+    s+=txt('3 COMBO!!',{x:540+sh[0],y:1260+sh[1],size:200,color:Y,stroke:P,sw:36,skew:-10,rot:-4,sc:slam(t,50)*(1+0.04*Math.sin(t*30))});
+    s+=confetti(t,50,50);}
+  return s;
+}
+function sCloset(t){
+  let s=flat('#2a1a0c');
+  s+=`<div class="full" style="background:radial-gradient(circle at 50% 52%,#FFF7B0 0,${Y} 22%,#FF9D00 55%,#3a1f00 100%)"></div>`;
+  s+=`<div class="full" style="background:repeating-conic-gradient(from ${t*40}deg at 50% 52%,rgba(255,255,255,.35) 0 6deg,transparent 6deg 18deg)"></div>`;
+  ['luna','mirei','alto'].forEach((k,i)=>{s+=card(k,230+i*310,1050+wob(t+i,5,14),0.85,wob(t+i,4,5)+(i-1)*5,{glow:'rgba(255,255,255,.9)'});});
+  for(let i=0;i<14;i++){const ph=(t*1.2+rnd(i)*3)%1;s+=emo('✨',120+rnd(i+3)*840,700+rnd(i+8)*600,60+rnd(i)*60,Math.sin(ph*Math.PI),ph*90);}
+  const open=eo(pr(t,51.6,52.3));
+  const door=(side)=>`<div style="left:${side<0?-540*open:540+540*open}px;top:0;width:540px;height:1920px;background:linear-gradient(90deg,#8a5a2b,#6d431c);border:14px solid ${K}"><div style="left:${side<0?400:60}px;top:900px;width:60px;height:160px;border-radius:30px;background:${K}"></div><div style="left:40px;top:40px;width:430px;height:1810px;border:8px solid rgba(0,0,0,.25)"></div></div>`;
+  s+=door(-1)+door(1);
+  s+=txt('お前の押し入れ',{x:540,y:430,size:130,color:'#fff',sw:28,sc:slam(t,52.0)});
+  s+=txt('いくら眠ってる？',{x:540,y:590,size:130,color:Y,sw:28,rot:-3,sc:slam(t,52.8)});
+  s+=emo('💰',540,770,150,pop(t,53.2),wob(t,12,8));
+  return s;
+}
+function sCTA(t){
+  let s=burst(t,Y,'#FFD000',60,42);
+  const word='セカオク', k=Math.min(4,Math.max(0,Math.floor((t-55.0)/0.2)+1)), sh=shake(t,54.8,0.25,24);
+  s+=box({x:540+sh[0],y:490+sh[1],w:900,h:170,bg:'#fff',r:85,border:`12px solid ${K}`,sc:pop(t,54.8)});
+  s+=emo('🔍',190,490,90,pop(t,54.8));
+  s+=txt(word.slice(0,t<55?0:k)+(Math.floor(t*4)%2?'|':'<span style="position:static;opacity:0">|</span>'),{x:560,y:486,size:104,color:K,sc:pop(t,54.8)});
+  if(t>=56.0){const s2=shake(t,56,0.4,36), sc=slam(t,56.0);
+    s+=`<div style="left:${540-260+s2[0]}px;top:${940-260+s2[1]}px;width:520px;height:520px;border-radius:70px;overflow:hidden;border:12px solid ${K};transform:rotate(-3deg) scale(${sc});box-shadow:0 24px 0 rgba(0,0,0,.25)"><img src="${A}logo_s.png" style="left:0;top:0;width:496px;height:496px"></div>`;
+    s+=box({x:540,y:1265,w:940,h:96,bg:K,r:48,sc:pop(t,56.4)});
+    s+=txt('日本のアニメグッズを、世界に売ろう',{x:540,y:1265,size:50,color:'#fff',sc:pop(t,56.4)});}
+  if(t>=57.2){const p=pop(t,57.2)*(1+0.05*Math.sin(t*16));s+=box({x:540,y:645,w:560,h:96,bg:P,r:48,sc:p,border:`8px solid ${K}`});
+    s+=txt('アプリで検索 ▶',{x:540,y:645,size:56,color:'#fff',sc:p});}
+  for(let i=0;i<6;i++){const f=['🇺🇸','🇫🇷','🇹🇼','🇧🇷','🇩🇪','🇬🇧'][i];s+=emo(f,120+i*168,320+wob(t+i,6,14),90,pop(t,56.4+i*0.1),wob(t+i,5,10));}
+  return s;
+}
+const CUTS=[2,5.2,6.4,8.8,9.2,9.6,10,10.4,14.4,17.2,18,18.3,18.6,18.9,19.2,22.8,26.4,29.2,30.8,31.1,31.4,31.7,32,33.6,40,45.2,51.6,54.8,59.2];
+function frame(t){
+  let s='';
+  if(t<2)s=sHook(t);
+  else if(t<5.2)s=sRules(t);
+  else if(t<6.4)s=roundTitle(t,5.2,1,'luna','アクリルスタンド','#C99700',Y);
+  else if(t<8.8)s=sDomestic(t,'luna');
+  else if(t<10.4)s=listing(t,8.8,0.4);
+  else if(t<14.4)s=sWorld(t,10.4,'luna',['🇺🇸','🇹🇼','🇫🇷'],0.8,true,'#0A2E8A','#123FB8');
+  else if(t<17.2)s=sResult(t,14.4,'luna','😳','は？',false);
+  else if(t<18.0)s=roundTitle(t,17.2,2,'mirei','1/7フィギュア','#0A6C8A',C);
+  else if(t<19.2)s=listing(t,18.0,0.3);
+  else if(t<22.8)s=sTranslate(t);
+  else if(t<26.4)s=sWorld(t,22.8,'mirei',['🇨🇦','🇺🇸','🇩🇪','🇧🇷','🇬🇧','🇰🇷','🇦🇺'],0.4,false,'#4A0B6B','#6A1296');
+  else if(t<29.2)s=sResult(t,26.4,'mirei','🤯','倍超え',true);
+  else if(t<30.8){s=roundTitle(t,29.2,3,'alto','ロボフィギュア','#8F0032',P);
+    if(t>=30.0){const sh=shake(t,30,0.3,24);s+=txt('国内でも7,800円',{x:540+sh[0],y:1060+sh[1],size:120,color:'#fff',stroke:K,sw:30,rot:8,sc:slam(t,30.0)});}}
+  else if(t<32.0)s=listing(t,30.8,0.3);
+  else if(t<33.6)s=sRequest(t);
+  else if(t<40)s=sClimb(t);
+  else if(t<42)s=sCount(t);
+  else if(t<45.2)s=sFinal(t);
+  else if(t<51.6)s=sCombo(t);
+  else if(t<54.8)s=sCloset(t);
+  else if(t<59.2)s=sCTA(t);
+  else s=sHook(t-60);
+  const bp=1-((t/BEAT)%1); let z=1+0.012*bp*bp;
+  let fl=0; for(const c of CUTS){ if(t>=c&&t<c+0.1){fl=1-(t-c)/0.1; z+=0.05*fl;} }
+  if(t>=41.8&&t<42)fl=0;
+  return `<div class="full" style="transform:scale(${z})">${s}</div>${hud(t)}${caption(t)}`+(fl>0?`<div class="full" style="background:#fff;opacity:${fl*0.35}"></div>`:'');
+}
+/* ===================== v3 overrides ===================== */
+function appIcon(x,y,size,sc=1,rot=0){ if(sc<=0)return'';
+  return `<div style="left:${x-size/2}px;top:${y-size/2}px;width:${size}px;height:${size}px;border-radius:${size*0.23}px;overflow:hidden;border:${Math.max(4,size*0.035)}px solid #fff;background:#000;transform:rotate(${rot}deg) scale(${sc});box-shadow:0 ${size*0.05}px ${size*0.12}px rgba(0,0,0,.45)"><img src="${A}logo_s.png" style="left:0;top:0;width:100%;height:100%"></div>`;}
+function caption(t){
+  for(const [a,b,s,hide] of CAPS){ if(t>=a&&t<b){ if(hide)return'';
+    const n=[...s], k=Math.ceil(n.length*pr(t,a,a+Math.min(1.4,(b-a)*0.6)));
+    const html=n.map((ch,i)=>`<span style="position:static;color:${i<k?Y:'#fff'}">${ch}</span>`).join('');
+    const size=Math.max(44,Math.min(78,Math.floor(900/n.length)));
+    return `<div class="c" style="left:540px;top:1400px;font-size:${size}px;-webkit-text-stroke:16px ${K};paint-order:stroke fill;transform:translate(-50%,-50%) scale(${lerp(1.25,1,eo(pr(t,a,a+0.12)))})">${html}</div>`;
+  }} return '';
+}
+function hud(t){ // brand chip (always) + round bar (during rounds)
+  const inRound=t>=5.2&&t<45.2;
+  const round=t<17.2?1:t<29.2?2:3, a=round===1?5.2:round===2?17.2:29.2, b=round===1?17.2:round===2?29.2:45.2;
+  const col=round===3?'#FF5C93':round===2?C:Y;
+  const w=inRound?1020:400;
+  let s=box({x:30+w/2,y:210,w,h:96,bg:K,r:48,border:'6px solid #fff'});
+  if(inRound){const fw=(w-16)*pr(t,a,b);s+=box({x:38+fw/2,y:210,w:fw,h:80,bg:col,r:40,op:.3});}
+  s+=appIcon(84,210,70);
+  s+=txt('セカオク',{x:206,y:208,size:38,color:'#fff'});
+  s+=box({x:340,y:210,w:98,h:46,bg:P,r:23});
+  s+=txt('アプリ',{x:340,y:208,size:27,color:'#fff'});
+  if(inRound){
+    s+=txt(`ROUND ${round}<span style="position:static;font-size:30px;opacity:.7"> /3</span>`,{x:520,y:210,size:42,color:col,skew:-8});
+    s+=txt('ラスト',{x:695,y:210,size:30,color:'#fff'});
+    if(t<42){s+=mosaic(890,210,240,56,t,5);s+=txt('＋？？？？円',{x:890,y:210,size:36,color:K});}
+    else s+=txt('+4,200円',{x:890,y:208,size:50,color:Y,sc:pop(t,42)});
+    s+=txt('※金額は参考相場の表示例、演出はイメージです',{x:540,y:284,size:24,color:'#fff',op:.9,sw:6});
+    s+=txt('販売・価格を保証するものではありません',{x:540,y:312,size:24,color:'#fff',op:.9,sw:6});
+  }
+  return s;
+}
+function sHook(t){
+  let s=flat('#141826')+`<div class="full" style="background:radial-gradient(circle at 50% 60%,#3d4d75,#0b0e18 72%)"></div>`;
+  const S=0.4, frozen=t>=S, tf=Math.min(t,S), sh=shake(t,S,0.5,40);
+  s+=`<div class="full" style="transform:translate(${sh[0]}px,${sh[1]}px)">`;
+  const bo=pr(t,-0.8,-0.55), bs=lerp(0.8,1,eo(pr(t,-0.8,-0.4)));
+  s+=box({x:540,y:1160,w:640,h:360,bg:'#6b7285',r:24,border:`14px solid ${K}`,op:bo,sc:bs});
+  s+=box({x:540,y:975,w:720,h:70,bg:'#8a91a6',r:16,border:`14px solid ${K}`,op:bo,sc:bs});
+  s+=txt('国内フリマ',{x:540,y:1105,size:96,color:'#d7dbe6',sw:16,op:bo,sc:bs});
+  const q=pr(tf,-0.5,S), ty=lerp(-320,650,Math.pow(q,1.2));
+  s+=card('mirei',560,ty,0.95,lerp(-40,16,q));
+  if(!frozen&&t>-0.5)for(let i=0;i<5;i++)s+=box({x:400+i*80,y:ty-300-rnd(i)*120,w:10,h:150,bg:'#fff',op:.55});
+  s+=`</div>`;
+  if(frozen){
+    s+=`<div class="full" style="background:${R};opacity:${lerp(0.75,0.28,pr(t,S,S+0.3))};mix-blend-mode:multiply"></div>`;
+    s+=`<div class="full" style="border:36px solid ${R};opacity:${0.6+0.4*Math.sin(t*40)}"></div>`;
+    s+=txt('ストップ!!',{x:560+sh[0],y:385+sh[1],size:172,color:'#fff',stroke:R,sw:36,rot:-5,sc:slam(t,S)});
+    s+=emo('✋',820,860,260,pop(t,S+0.1),wob(t,25,4));
+    s+=box({x:540,y:1272,w:760,h:112,bg:Y,r:16,rot:2,sc:pop(t,0.8)});
+    s+=txt('海外のほうが高いかも',{x:540,y:1272,size:64,color:K,rot:2,sc:pop(t,0.8)});
+  }
+  return s;
+}
+function sRules(t){
+  let s=burst(t,'#3B1FA8','#5B34E6',40); const sh=shake(t,2,0.25,24);
+  s+=appIcon(165+sh[0],430+sh[1],190,slam(t,2.0),-6);
+  s+=txt('セカオク',{x:620+sh[0],y:420+sh[1],size:150,color:'#fff',sw:28,sc:slam(t,2.0)});
+  s+=box({x:170,y:590,w:230,h:100,bg:P,r:50,rot:-4,border:`8px solid ${K}`,sc:pop(t,2.3)});
+  s+=txt('アプリ',{x:170,y:588,size:62,color:'#fff',rot:-4,sc:pop(t,2.3)});
+  s+=txt('で海外相場チェック',{x:660,y:590,size:76,color:Y,sw:20,rot:-2,sc:pop(t,2.6)});
+  s+=emo('🌍',950,735,120,pop(t,2.8),t*90);
+  const ks=['luna','mirei','alto'];
+  for(let i=0;i<3;i++){const t0=3.4+i*0.4,p=pop(t,t0);const x=200+i*340,y=1010+(i===2?wob(t,30,4):0);
+    const big=i===2?lerp(1,1.1,pr(t,4.4,4.6))+0.03*Math.sin(t*20):1;
+    s+=card(ks[i],x,y,p*big,(i-1)*4,i===2?{blur:16}:{});
+    s+=box({x:x-110,y:y-180,w:90,h:90,bg:[Y,C,P][i],r:45,border:`8px solid ${K}`,sc:p});
+    s+=txt(String(i+1),{x:x-110,y:y-182,size:60,color:i===2?'#fff':K,sc:p});
+    if(i===2&&t>=4.4){s+=mosaic(x,y+250,280,84,t,9);s+=txt('＋？？？？円',{x,y:y+250,size:44,color:K});
+      s+=`<div style="left:${x-185}px;top:${y-235}px;width:370px;height:470px;border-radius:44px;border:10px solid #fff;opacity:${0.5+0.5*Math.sin(t*30)}"></div>`;}
+  }
+  return s;
+}
+function listing(t,t0,step){
+  const i=Math.min(3,Math.floor((t-t0)/step)); const tt=t0+i*step, l=t-tt;
+  const D=[['📸','撮る',C,'#0A6C8A','s01_detail'],['✍️','日本語で書く',Y,'#C99700','s05_translate'],['👆','ポチ',P,'#8F0032','s03_home'],['🚀','出品完了!',G,'#0E8A3A',null]][i];
+  let s=burst(t,D[2],D[3],90);
+  if(D[4]){s+=phone(D[4],540,830,400,pop(t,tt,0.14),-6+wob(t,14,2));s+=emo(D[0],860,600,220,pop(t,tt+0.05,0.14),wob(t,20,6));}
+  else s+=emo(D[0],540,760,360,pop(t,tt,0.14),wob(t,20,6));
+  s+=txt(D[1],{x:540,y:1170,size:D[1].length>4?150:240,color:'#fff',sw:30,sc:slam(t,tt,0.12),rot:-4});
+  s+=box({x:540,y:392,w:660,h:92,bg:K,r:46}); s+=appIcon(262,392,62);
+  s+=txt(`セカオクで出品 ${Math.min(i+1,3)}/3`,{x:580,y:390,size:46,color:'#fff'});
+  if(i===0)s+=`<div class="full" style="background:#fff;opacity:${1-pr(l,0,0.15)}"></div>`;
+  return s;
+}
+function rowCard(kind,x,y,sc,rot=-2){ if(sc<=0)return'';
+  return `<div style="left:${x-480}px;top:${y-116}px;width:960px;height:232px;border:10px solid ${K};border-radius:26px;overflow:hidden;background:#fff;transform:rotate(${rot}deg) scale(${sc});box-shadow:0 18px 0 rgba(0,0,0,.3)"><img src="${A}row_${kind}.jpg" style="left:0;top:0;width:940px;height:${Math.round(940*232/960)}px"></div>`;}
+function ureLabel(t,t0){const p=pop(t,t0);
+  return box({x:540,y:395,w:720,h:92,bg:K,r:46,sc:p})+appIcon(240,395,62,p)+txt('アプリ内「ウレAI」',{x:585,y:393,size:48,color:'#fff',sc:p});}
+function sResult(t,t0,kind,face,word,prev){
+  const it=IT[kind], d=it.ovs-it.dom; let s=burst(t,P,'#8F0032',80); const sh=shake(t,t0,0.35,40);
+  s+=ureLabel(t,t0);
+  s+=txt(`+${fmt(d*eo(pr(t,t0,t0+0.45)))}<span style="position:static;font-size:110px;color:#fff">円</span>`,{x:540+sh[0],y:625+sh[1],size:250,color:Y,sw:44,sc:slam(t,t0)});
+  s+=rowCard(kind,540,885,pop(t,t0+0.3));
+  const ft=t0+1.2;
+  if(prev&&t<ft){s+=box({x:300,y:1130,w:380,h:150,bg:K,r:24,rot:-6,op:.9,sc:pop(t,t0+0.5)});s+=txt('ROUND1',{x:300,y:1095,size:36,color:'#aaa',rot:-6,sc:pop(t,t0+0.5)});s+=txt('+1,400円',{x:300,y:1150,size:66,color:'#ccc',rot:-6,sc:pop(t,t0+0.5)});
+    s+=txt('↑UP',{x:740,y:1140,size:130,color:G,sw:24,rot:-8,sc:pop(t,t0+0.6)*(1+0.08*Math.sin(t*25))});}
+  if(t>=ft){
+    s+=emo(face,290,1165,lerp(200,320,eo(pr(t,ft,ft+0.5))),pop(t,ft,0.15),wob(t,30,3));
+    s+=txt(word,{x:730,y:1175,size:150,color:'#fff',stroke:K,sw:34,rot:-6,sc:slam(t,ft+0.15)});}
+  s+=confetti(t,t0,40);
+  return s;
+}
+function sFinal(t){
+  let s=burst(t,Y,'#FFB300',120); const sh=shake(t,42,0.6,50);
+  s+=`<div class="full" style="transform:translate(${sh[0]}px,${sh[1]}px)">`;
+  s+=ureLabel(t,42);
+  s+=txt(`+${fmt(4200*eo(pr(t,42,42.5)))}<span style="position:static;font-size:100px;color:#fff">円</span>`,{x:540,y:625,size:228,color:P,stroke:K,sw:46,sc:slam(t,42)});
+  s+=rowCard('alto',540,885,pop(t,42.4));
+  s+=`</div>`;
+  const l=t-42; if(l<0.6){const cols=[Y,P,C,'#fff','#7A5CFF',G];for(let i=0;i<60;i++){const a=rnd(i)*6.28,v2=900+rnd(i+30)*1800;
+    s+=`<div style="left:${540+Math.cos(a)*v2*l+(rnd(i+60)-.5)*500-40}px;top:${640+Math.sin(a)*v2*l+(rnd(i+90)-.5)*300-40}px;width:80px;height:80px;background:${cols[i%6]};transform:rotate(${l*600*(rnd(i)-.5)}deg);opacity:${1-pr(l,0.35,0.6)}"></div>`;}}
+  if(t>=43.2){const s2=shake(t,43.2,0.3,30);
+    s+=box({x:730+s2[0],y:1150+s2[1],w:480,h:190,bg:'rgba(255,255,255,.9)',r:24,border:`18px solid ${R}`,rot:-8,sc:slam(t,43.2)});
+    s+=txt('狙い目!!',{x:730+s2[0],y:1150+s2[1],size:120,color:R,rot:-8,sc:slam(t,43.2)});}
+  if(t>=44.0)s+=emo('😱',250,1160,lerp(180,300,eo(pr(t,44,44.4))),pop(t,44,0.15),wob(t,30,4));
+  s+=confetti(t,42,110);
+  if(l<0.12)s+=`<div class="full" style="background:#fff;opacity:${1-l/0.12}"></div>`;
+  return s;
+}
+function sCTA(t){
+  let s=burst(t,Y,'#FFD000',60,42);
+  const word='セカオク', k=Math.min(4,Math.max(0,Math.floor((t-55.0)/0.2)+1)), sh=shake(t,54.8,0.25,24);
+  s+=box({x:540+sh[0],y:405+sh[1],w:900,h:150,bg:'#fff',r:75,border:`12px solid ${K}`,sc:pop(t,54.8)});
+  s+=emo('🔍',185,405,84,pop(t,54.8));
+  s+=txt(word.slice(0,t<55?0:k)+(Math.floor(t*4)%2?'|':'<span style="position:static;opacity:0">|</span>'),{x:560,y:401,size:96,color:K,sc:pop(t,54.8)});
+  if(t>=56.2)s+=phone('s03_home',800,975,330,pop(t,56.2),5);
+  if(t>=56.0){const s2=shake(t,56,0.4,36);
+    s+=appIcon(310+s2[0],900+s2[1],400,slam(t,56.0),-5);
+    s+=box({x:480,y:715,w:210,h:88,bg:P,r:44,rot:8,border:`8px solid ${K}`,sc:pop(t,56.3)});
+    s+=txt('アプリ',{x:480,y:713,size:56,color:'#fff',rot:8,sc:pop(t,56.3)});
+    s+=txt('セカオク',{x:310,y:1180,size:92,color:K,stroke:'#fff',sw:18,sc:pop(t,56.3)});
+    s+=box({x:540,y:1290,w:940,h:92,bg:K,r:46,sc:pop(t,56.6)});
+    s+=txt('日本のアニメグッズを、世界に売ろう',{x:540,y:1288,size:50,color:'#fff',sc:pop(t,56.6)});}
+  if(t>=57.2){const p=pop(t,57.2)*(1+0.05*Math.sin(t*16));s+=box({x:540,y:552,w:660,h:96,bg:P,r:48,sc:p,border:`8px solid ${K}`});
+    s+=txt('アプリストアで検索 ▶',{x:540,y:550,size:54,color:'#fff',sc:p});}
+  return s;
+}
+
+/* ===================== v3b overrides ===================== */
+function caption(t){
+  for(const [a,b,s,hide] of CAPS){ if(t>=a&&t<b){ if(hide)return'';
+    const n=[...s], k=Math.ceil(n.length*pr(t,a,a+Math.min(1.4,(b-a)*0.6)));
+    const html=n.map((ch,i)=>`<span style="position:static;color:${i<k?Y:'#fff'}">${ch}</span>`).join('');
+    const size=Math.max(44,Math.min(78,Math.floor(880/n.length)));
+    const s0=Math.min(1.25,1030/(n.length*size));
+    return `<div class="c" style="left:540px;top:1400px;font-size:${size}px;-webkit-text-stroke:16px ${K};paint-order:stroke fill;transform:translate(-50%,-50%) scale(${lerp(s0,1,eo(pr(t,a,a+0.12)))})">${html}</div>`;
+  }} return '';
+}
+function sHook(t){
+  const S=0.4, frozen=t>=S, tf=Math.min(t,S), sh=shake(t,S,0.5,40);
+  let s=frozen?burst(t,'#B3001B','#E0102F',70,50):burst(t,'#0A2E8A','#1747C9',50,50);
+  s+=`<div class="full" style="transform:translate(${sh[0]}px,${sh[1]}px)">`;
+  const bo=pr(t,-0.8,-0.6), bs=lerp(0.8,1,eo(pr(t,-0.8,-0.45)));
+  s+=box({x:540,y:1160,w:640,h:360,bg:'#6b7285',r:24,border:`14px solid ${K}`,op:bo,sc:bs});
+  s+=box({x:540,y:975,w:720,h:70,bg:'#8a91a6',r:16,border:`14px solid ${K}`,op:bo,sc:bs});
+  s+=txt('国内フリマ',{x:540,y:1105,size:96,color:'#e6e9f2',sw:16,op:bo,sc:bs});
+  const q=pr(tf,-0.5,S), ty=lerp(-320,660,Math.pow(q,0.9));
+  if(!frozen&&t>-0.5)for(let i=0;i<5;i++)s+=box({x:400+i*80,y:ty-310-rnd(i)*120,w:10,h:150,bg:'#fff',op:.6});
+  s+=card('mirei',560,ty,0.95,lerp(-40,14,q));
+  s+=`</div>`;
+  if(!frozen){
+    s+=txt('それ、国内で売るの？',{x:540,y:420,size:96,color:'#fff',sw:24,rot:-3,sc:pop(t,-0.45)});
+  } else {
+    s+=`<div class="full" style="border:36px solid #fff;opacity:${0.35+0.35*Math.sin(t*40)}"></div>`;
+    s+=txt('ストップ!!',{x:560+sh[0],y:400+sh[1],size:176,color:'#fff',stroke:K,sw:38,rot:-5,sc:slam(t,S)});
+    s+=emo('✋',830,860,260,pop(t,S+0.1),wob(t,25,4));
+    s+=box({x:540,y:1272,w:760,h:112,bg:Y,r:16,rot:2,border:`8px solid ${K}`,sc:pop(t,0.8)});
+    s+=txt('海外のほうが高いかも',{x:540,y:1272,size:64,color:K,rot:2,sc:pop(t,0.8)});
+    const fl=pr(t,S,S+0.12); if(fl<1)s+=`<div class="full" style="background:#fff;opacity:${0.8*(1-fl)}"></div>`;
+  }
+  return s;
+}
+function sCTA(t){
+  let s=burst(t,Y,'#FFD000',60,42);
+  const word='セカオク', k=Math.min(4,Math.max(0,Math.floor((t-54.9)/0.15)+1)), sh=shake(t,54.8,0.25,24);
+  s+=box({x:540+sh[0],y:405+sh[1],w:900,h:150,bg:'#fff',r:75,border:`12px solid ${K}`,sc:pop(t,54.8)});
+  s+=emo('🔍',185,405,84,pop(t,54.8));
+  s+=txt(word.slice(0,t<54.9?0:k)+(Math.floor(t*4)%2?'|':'<span style="position:static;opacity:0">|</span>'),{x:560,y:401,size:96,color:K,sc:pop(t,54.8)});
+  if(t>=55.8)s+=phone('s03_home',800,975,330,pop(t,55.8),5);
+  if(t>=55.6){const s2=shake(t,55.6,0.4,36);
+    s+=appIcon(310+s2[0],900+s2[1],400,slam(t,55.6),-5);
+    s+=box({x:480,y:715,w:210,h:88,bg:P,r:44,rot:8,border:`8px solid ${K}`,sc:pop(t,55.9)});
+    s+=txt('アプリ',{x:480,y:713,size:56,color:'#fff',rot:8,sc:pop(t,55.9)});
+    s+=txt('セカオク',{x:310,y:1180,size:92,color:K,stroke:'#fff',sw:18,sc:pop(t,55.9)});
+    s+=box({x:540,y:1290,w:940,h:92,bg:K,r:46,sc:pop(t,56.2)});
+    s+=txt('日本のアニメグッズを、世界に売ろう',{x:540,y:1288,size:50,color:'#fff',sc:pop(t,56.2)});}
+  if(t>=56.6){const p=pop(t,56.6)*(1+0.05*Math.sin(t*16));s+=box({x:540,y:552,w:660,h:96,bg:P,r:48,sc:p,border:`8px solid ${K}`});
+    s+=txt('アプリストアで検索 ▶',{x:540,y:550,size:54,color:'#fff',sc:p});}
+  return s;
+}
+
+const ASP={"sales_row": 0.1946808510638298, "sales_top": 0.3702127659574468};
+/* ===================== v4: 海外に売れた ===================== */
+function hl(w,top,hh,t){const ih=(w-28)*1342/620;return `<div style="left:14px;top:${ih*top}px;width:${w-56}px;height:${ih*hh}px;border:8px solid ${P};border-radius:16px;background:rgba(255,230,0,.25);opacity:${0.6+0.4*Math.sin(t*18)}"></div>`;}
+function imgCard(name,x,y,w,sc=1,rot=-2){if(sc<=0)return'';const h=(w-20)*ASP[name]+20;
+  return `<div style="left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px;border:10px solid ${K};border-radius:26px;overflow:hidden;background:#fff;transform:rotate(${rot}deg) scale(${sc});box-shadow:0 18px 0 rgba(0,0,0,.3)"><img src="${A}${name}.jpg" style="left:0;top:0;width:${w-20}px;height:${(w-20)*ASP[name]}px"></div>`;}
+function pill(str,x,y,size,bg,color,sc=1,rot=0){if(sc<=0)return'';let n=0;for(const ch of str)n+=ch.charCodeAt(0)<128?0.6:1;const w=n*size+80;
+  return box({x,y,w,h:size*1.9,bg,r:size,rot,sc,border:`6px solid ${K}`})+txt(str,{x,y:y-2,size,color,rot,sc});}
+function hud(t){
+  const inRound=t>=5.2&&t<45.2;
+  const round=t<17.2?1:t<29.2?2:3, a=round===1?5.2:round===2?17.2:29.2, b=round===1?17.2:round===2?29.2:45.2;
+  const col=round===3?'#FF5C93':round===2?C:Y;
+  const w=inRound?1020:400;
+  let s=box({x:30+w/2,y:210,w,h:96,bg:K,r:48,border:'6px solid #fff'});
+  if(inRound){const fw=(w-16)*pr(t,a,b);s+=box({x:38+fw/2,y:210,w:fw,h:80,bg:col,r:40,op:.3});}
+  s+=appIcon(84,210,70);
+  s+=txt('セカオク',{x:206,y:208,size:38,color:'#fff'});
+  s+=box({x:340,y:210,w:98,h:46,bg:P,r:23});
+  s+=txt('アプリ',{x:340,y:208,size:27,color:'#fff'});
+  if(inRound){
+    s+=txt(`ROUND ${round}<span style="position:static;font-size:30px;opacity:.7"> /3</span>`,{x:520,y:210,size:42,color:col,skew:-8});
+    s+=txt('売上',{x:700,y:210,size:32,color:'#fff'});
+    if(t<42){s+=mosaic(890,210,240,56,t,5);s+=txt('？？？？円',{x:890,y:210,size:36,color:K});}
+    else s+=txt('¥8,000',{x:890,y:208,size:52,color:Y,sc:pop(t,42)});
+    s+=txt('※画面・金額は表示例、演出はイメージです',{x:540,y:284,size:24,color:'#fff',op:.9,sw:6});
+    s+=txt('販売・価格を保証するものではありません',{x:540,y:312,size:24,color:'#fff',op:.9,sw:6});
+  }
+  return s;
+}
+function sHook(t){
+  const S=0.4, frozen=t>=S, tf=Math.min(t,S), sh=shake(t,S,0.5,40);
+  let s=frozen?burst(t,'#B3001B','#E0102F',70,50):burst(t,'#0A2E8A','#1747C9',50,50);
+  s+=`<div class="full" style="transform:translate(${sh[0]}px,${sh[1]}px)">`;
+  const bo=pr(t,-0.8,-0.6), bs=lerp(0.8,1,eo(pr(t,-0.8,-0.45)));
+  s+=box({x:540,y:1160,w:640,h:360,bg:'#6b7285',r:24,border:`14px solid ${K}`,op:bo,sc:bs});
+  s+=box({x:540,y:975,w:720,h:70,bg:'#8a91a6',r:16,border:`14px solid ${K}`,op:bo,sc:bs});
+  s+=txt('国内フリマ',{x:540,y:1105,size:96,color:'#e6e9f2',sw:16,op:bo,sc:bs});
+  const q=pr(tf,-0.5,S), ty=lerp(-320,660,Math.pow(q,0.9));
+  if(!frozen&&t>-0.5)for(let i=0;i<5;i++)s+=box({x:400+i*80,y:ty-310-rnd(i)*120,w:10,h:150,bg:'#fff',op:.6});
+  s+=card('mirei',560,ty,0.95,lerp(-40,14,q));
+  s+=`</div>`;
+  if(!frozen){ s+=txt('それ、国内で売るの？',{x:540,y:420,size:96,color:'#fff',sw:24,rot:-3,sc:pop(t,-0.45)}); }
+  else {
+    s+=`<div class="full" style="border:36px solid #fff;opacity:${0.35+0.35*Math.sin(t*40)}"></div>`;
+    s+=txt('ストップ!!',{x:560+sh[0],y:400+sh[1],size:176,color:'#fff',stroke:K,sw:38,rot:-5,sc:slam(t,S)});
+    s+=emo('✋',830,860,260,pop(t,S+0.1),wob(t,25,4));
+    s+=emo('🌍',240,830,200,pop(t,0.9),t*80);
+    const s2=shake(t,0.8,0.3,24);
+    s+=box({x:540+s2[0],y:1272+s2[1],w:800,h:130,bg:Y,r:16,rot:2,border:`8px solid ${K}`,sc:slam(t,0.8)});
+    s+=txt('海外に売れるぞ!!',{x:540+s2[0],y:1272+s2[1],size:84,color:K,rot:2,sc:slam(t,0.8)});
+    const fl=pr(t,S,S+0.12); if(fl<1)s+=`<div class="full" style="background:#fff;opacity:${0.8*(1-fl)}"></div>`;
+  }
+  return s;
+}
+function sRules(t){
+  let s=burst(t,'#3B1FA8','#5B34E6',40); const sh=shake(t,2,0.25,24);
+  s+=appIcon(165+sh[0],430+sh[1],190,slam(t,2.0),-6);
+  s+=txt('セカオク',{x:620+sh[0],y:420+sh[1],size:150,color:'#fff',sw:28,sc:slam(t,2.0)});
+  s+=box({x:170,y:590,w:230,h:100,bg:P,r:50,rot:-4,border:`8px solid ${K}`,sc:pop(t,2.3)});
+  s+=txt('アプリ',{x:170,y:588,size:62,color:'#fff',rot:-4,sc:pop(t,2.3)});
+  s+=txt('なら世界に売れる',{x:670,y:590,size:84,color:Y,sw:20,rot:-2,sc:pop(t,2.6)});
+  s+=emo('🌍',960,745,120,pop(t,2.8),t*90);
+  if(t>=3.4){const s2=shake(t,3.8,0.3,26);
+    s+=card('mirei',310+s2[0],1010+s2[1],1.05*pop(t,3.4),-5);
+    s+=box({x:770+s2[0],y:900+s2[1],w:500,h:130,bg:K,r:24,rot:4,sc:slam(t,3.8)});
+    s+=txt('売ってみた',{x:770+s2[0],y:900+s2[1],size:88,color:Y,rot:4,sc:slam(t,3.8)});
+    if(t>=4.4){s+=mosaic(770,1100,440,104,t,9);s+=txt('売上 ？？？？円',{x:770,y:1100,size:54,color:K,stroke:'#fff',sw:12});
+      s+=`<div style="left:${770-240}px;top:${1100-72}px;width:480px;height:144px;border-radius:20px;border:10px solid #fff;opacity:${0.5+0.5*Math.sin(t*30)}"></div>`;}
+  }
+  return s;
+}
+const WF=['🇺🇸','🇫🇷','🇹🇼','🇩🇪','🇧🇷','🇬🇧','🇰🇷'];
+function sWorld4(t){
+  let s=burst(t,'#0A2E8A','#123FB8',50,40); const sh=shake(t,11.6,0.3,30);
+  s+=txt('世界へ出品!!',{x:540+sh[0],y:398+sh[1],size:124,color:'#fff',sw:30,rot:-3,sc:slam(t,11.6)});
+  s+=globe(540,850,225,t);
+  let last=-9;
+  WF.forEach((f,i)=>{const ft=12.0+i*0.2; if(t>=ft)last=ft; const a=-Math.PI/2+(i/7)*Math.PI*2+0.45;
+    s+=flagBadge(f,540+Math.cos(a)*360,850+Math.sin(a)*275,t,ft,88,false);});
+  const k=1-pr(t,last,last+0.2);
+  s+=card('mirei',540,855,0.55+0.1*k,wob(t,10,5));
+  if(t>=13.4){const p=pop(t,13.4);s+=rowCard('mirei',540,1205,0.86*p);s+=pill('ウレAIの参考相場',300,1088,34,K,Y,p,-3);}
+  return s;
+}
+function sListed(t){const t0=14.4;let s=burst(t,P,'#8F0032',80);const sh=shake(t,t0,0.35,40);
+  s+=txt('出品完了!!',{x:540+sh[0],y:440+sh[1],size:170,color:Y,sw:36,rot:-3,sc:slam(t,t0)});
+  s+=phone('s01_detail',540,880,300,pop(t,t0+0.2),-4);
+  s+=emo('🌍',850,690,170,pop(t,t0+0.4),t*60);
+  s+=pill('世界に公開中',250,720,44,K,'#fff',pop(t,t0+0.6),-8);
+  const ft=t0+1.2;
+  if(t>=ft){s+=emo('😳',220,1140,lerp(180,280,eo(pr(t,ft,ft+0.5))),pop(t,ft,0.15),wob(t,30,3));
+    s+=txt('秒やん',{x:810,y:1160,size:150,color:'#fff',stroke:K,sw:34,rot:-6,sc:slam(t,ft+0.15)});}
+  s+=confetti(t,t0,40);return s;}
+function sRequest4(t){let s=burst(t,'#141a3a','#1f2857',40);const w=440;
+  const up=eo(pr(t,18.4,18.7));
+  s+=phone('s04_request',540,lerp(2200,862,up),w,1,3,t>=20.4?hl(w,0.553,0.085,t):'');
+  s+=emo('🇺🇸',150,480,150,pop(t,18.7),wob(t,8,8));
+  s+=emo('👀',930,520,160,pop(t,19.0),wob(t,20,6));
+  if(t>=19.2&&t<20.4){const sh=shake(t,19.2,0.3,30);
+    s+=box({x:540+sh[0],y:1180+sh[1],w:980,h:150,bg:Y,r:24,rot:-3,sc:slam(t,19.2),border:`10px solid ${K}`});
+    s+=txt('海外から「探してます」',{x:540+sh[0],y:1180+sh[1],size:82,color:K,rot:-3,sc:slam(t,19.2)});}
+  if(t>=20.4){const sh=shake(t,20.4,0.3,30);
+    s+=txt('希望 ¥9,000',{x:440+sh[0],y:1185+sh[1],size:124,color:Y,sw:32,rot:-4,sc:slam(t,20.4)});
+    s+=txt('!?',{x:935,y:1165,size:160,color:'#fff',sw:30,rot:10,sc:pop(t,20.8)});}
+  return s;}
+function sOffer(t){
+  if(t<24.4){let s=burst(t,C,'#0A6C8A',70);const w=440;
+    s+=phone('s04_request',540,862,w,1,-2,hl(w,0.905,0.062,t));
+    if(t>=23.2){const sh=shake(t,23.2,0.3,30);
+      s+=emo('👆',660,1325-30*pop(t,23.2,0.12),210,pop(t,23.2,0.12),-10);
+      s+=txt('オファー!!',{x:540+sh[0],y:470+sh[1],size:180,color:'#fff',stroke:K,sw:38,rot:-5,sc:slam(t,23.2)});
+      const fl=pr(t,23.2,23.32);if(fl<1)s+=`<div class="full" style="background:#fff;opacity:${0.6*(1-fl)}"></div>`;}
+    return s;}
+  let s=burst(t,'#4A0B6B','#6A1296',60,45);const sh=shake(t,24.4,0.3,26);
+  s+=txt('アメリカへ直接オファー',{x:540+sh[0],y:415+sh[1],size:86,color:'#fff',sw:24,rot:-2,sc:slam(t,24.4)});
+  s+=globe(540,850,250,t);
+  s+=box({x:210,y:1120,w:170,h:170,bg:'#fff',r:85,border:`8px solid ${K}`});s+=emo('🇯🇵',210,1124,110);
+  s+=box({x:880,y:580,w:190,h:190,bg:'#fff',r:95,border:`8px solid ${K}`});s+=emo('🇺🇸',880,584,125,1+0.25*(1-pr(t,25.8,26.1))*(t>=25.8?1:0));
+  const q=eo(pr(t,24.5,25.8));
+  for(let i=1;i<=6;i++){const qq=Math.max(0,q-i*0.05);if(q<1)s+=box({x:lerp(230,860,qq),y:lerp(1090,600,qq)-Math.sin(qq*Math.PI)*170,w:26,h:26,bg:Y,r:13,op:1-i*0.14});}
+  if(t<25.8)s+=emo('🚀',lerp(230,860,q),lerp(1090,600,q)-Math.sin(q*Math.PI)*170,170,1,0);
+  else{const r=pr(t,25.8,26.2);s+=`<div style="left:${880-160}px;top:${580-160}px;width:320px;height:320px;border-radius:50%;border:14px solid ${Y};opacity:${1-r};transform:scale(${0.5+r})"></div>`;
+    s+=emo('💌',720,760,170,pop(t,25.8),wob(t,14,8));s+=txt('届いた!',{x:400,y:1200,size:130,color:Y,sw:30,rot:-5,sc:slam(t,25.8)});}
+  return s;}
+function sFound(t){const t0=26.4;let s=burst(t,P,'#8F0032',80);const sh=shake(t,t0,0.35,40);
+  s+=txt('買い手いた!!',{x:540+sh[0],y:440+sh[1],size:160,color:Y,sw:36,rot:-3,sc:slam(t,t0)});
+  s+=card('alto',320,860,0.95*pop(t,t0+0.2),-5);
+  s+=emo('🇺🇸',770,740,230,pop(t,t0+0.3),wob(t,9,8));
+  s+=pill('希望価格 ¥9,000',770,950,48,K,Y,pop(t,t0+0.5),4);
+  const ft=t0+1.2;
+  if(t>=ft){s+=emo('🤯',220,1160,lerp(170,260,eo(pr(t,ft,ft+0.5))),pop(t,ft,0.15),wob(t,30,3));
+    s+=txt('世界広すぎ',{x:740,y:1175,size:120,color:'#fff',stroke:K,sw:32,rot:-5,sc:slam(t,ft+0.15)});}
+  s+=confetti(t,t0,40);return s;}
+function sWait(t){
+  if(t<32.0){let s=flat('#12131c');const hb=Math.pow(1-((t/0.4)%1),3);
+    s+=`<div style="left:${540-330}px;top:${860-330}px;width:660px;height:660px;border-radius:50%;border:16px solid ${R};opacity:${0.5*hb};transform:scale(${1+0.25*(1-hb)})"></div>`;
+    s+=card('mirei',540,860,1.15+0.06*hb,0,{filter:'brightness(.8)'});
+    s+=txt('売れるか…？',{x:540,y:440,size:130,color:'#bbb',sw:20});
+    s+=txt('.'.repeat(1+Math.floor((t-30.8)/0.4)),{x:540,y:1170,size:220,color:'#888'});return s;}
+  let s=burst(t,Y,'#FFB300',140);const sh=shake(t,32,0.6,40);
+  s+=emo('🔔',540+sh[0],830+sh[1],500,slam(t,32,0.14),Math.sin(t*40)*18);
+  s+=box({x:770,y:640,w:150,h:150,bg:R,r:75,border:`10px solid #fff`,sc:pop(t,32.2)});s+=txt('1',{x:770,y:636,size:100,color:'#fff',sc:pop(t,32.2)});
+  s+=txt('通知きた!!',{x:540,y:440,size:170,color:K,stroke:'#fff',sw:30,rot:-4,sc:slam(t,32.2)});
+  const fl=pr(t,32,32.12);if(fl<1)s+=`<div class="full" style="background:#fff;opacity:${1-fl}"></div>`;
+  return s;}
+function sSold(t){let s=burst(t,G,'#0E8A3A',100);const sh=shake(t,33.6,0.5,46);const w=360;
+  s+=`<div class="full" style="transform:translate(${sh[0]}px,${sh[1]}px)">`;
+  s+=txt('アメリカに売れた!!',{x:540,y:430,size:112,color:'#fff',sw:30,rot:-3,sc:slam(t,33.6)});
+  s+=phone('s03_home',540,905,w,pop(t,33.8),-3,hl(w,0.375,0.17,t));
+  s+=`</div>`;
+  s+=emo('🇺🇸',890,650,210,pop(t,34.0),wob(t,9,8));
+  if(t>=34.4){const s2=shake(t,34.4,0.3,30);
+    s+=box({x:205+s2[0],y:700+s2[1],w:330,h:170,bg:'rgba(255,255,255,.92)',r:22,border:`16px solid ${R}`,rot:-12,sc:slam(t,34.4)});
+    s+=txt('売れた!',{x:205+s2[0],y:700+s2[1],size:92,color:R,rot:-12,sc:slam(t,34.4)});}
+  [34.0,34.8,35.6,36.4].forEach((ct,i)=>{s+=coins(t,ct,540,900,7,i*11);});
+  if(t>=35.2)s+=txt('えぐい!!',{x:820,y:1190,size:130,color:Y,sw:30,rot:6,sc:slam(t,35.2)});
+  s+=confetti(t,33.6,90);
+  const fl=pr(t,33.6,33.72);if(fl<1)s+=`<div class="full" style="background:#fff;opacity:${1-fl}"></div>`;
+  return s;}
+function sShip(t){let s=burst(t,C,'#0A6C8A',80);const sh=shake(t,36.8,0.3,30);const w=360;
+  s+=txt('QRでかんたん発送',{x:540+sh[0],y:430+sh[1],size:104,color:'#fff',sw:28,rot:-3,sc:slam(t,36.8)});
+  s+=phone('s07_ship',380,905,w,pop(t,37.0),-4,hl(w,0.215,0.058,t));
+  s+=pill('郵便局でピッ',790,580,50,Y,K,pop(t,37.6),5);
+  const q=pr(t,38.2,39.7);
+  s+=emo('📦',lerp(800,1010,q*q),lerp(960,730,eo(q)),lerp(270,110,q),pop(t,37.4),q*30,1-pr(t,39.5,39.8));
+  if(t>=38.6)s+=emo('✈️',lerp(620,900,eo(pr(t,38.6,39.9))),lerp(1150,1040,eo(pr(t,38.6,39.9))),170,pop(t,38.6),0);
+  if(t>=38.6)s+=txt('世界へ',{x:330,y:1215,size:120,color:Y,sw:28,rot:-5,sc:slam(t,38.6)});
+  return s;}
+function sCount(t){
+  if(t>=41.8)return flat('#000');
+  const i=Math.floor((t-40)/0.6), t0=40+i*0.6, n=3-i;
+  let s=flat(i%2?'#fff':K);
+  s+=card('mirei',540,960,2.6,0,{op:0.16});
+  s+=`<div style="left:${540-420}px;top:${880-420}px;width:840px;height:840px;border-radius:50%;border:30px solid ${R};transform:scale(${lerp(1.3,0.7,pr(t,t0,t0+0.6))});opacity:${1-pr(t,t0+0.3,t0+0.6)}"></div>`;
+  s+=txt(String(n),{x:540,y:880,size:900,color:R,stroke:i%2?K:'#fff',sw:40,sc:slam(t,t0,0.12)});
+  s+=txt('売上は…',{x:540,y:380,size:90,color:i%2?K:'#fff'});
+  return s;}
+function sFinal(t){
+  let s=burst(t,Y,'#FFB300',120);const sh=shake(t,42,0.6,50);
+  s+=`<div class="full" style="transform:translate(${sh[0]}px,${sh[1]}px)">`;
+  s+=box({x:540,y:400,w:560,h:92,bg:K,r:46,sc:pop(t,42)});s+=appIcon(320,400,62,pop(t,42));s+=txt('売上（表示例）',{x:580,y:398,size:46,color:'#fff',sc:pop(t,42)});
+  s+=txt(`¥${fmt(8000*eo(pr(t,42,42.5)))}`,{x:540,y:640,size:260,color:P,stroke:K,sw:46,sc:slam(t,42)});
+  s+=imgCard('sales_row',540,885,960,pop(t,42.4));
+  s+=pill('国内相場は 5,000円',540,1045,44,K,'#ddd',pop(t,42.8),-2);
+  s+=`</div>`;
+  const l=t-42;if(l<0.6){const cols=[Y,P,C,'#fff','#7A5CFF',G];for(let i=0;i<60;i++){const a=rnd(i)*6.28,v2=900+rnd(i+30)*1800;
+    s+=`<div style="left:${540+Math.cos(a)*v2*l+(rnd(i+60)-.5)*500-40}px;top:${640+Math.sin(a)*v2*l+(rnd(i+90)-.5)*300-40}px;width:80px;height:80px;background:${cols[i%6]};transform:rotate(${l*600*(rnd(i)-.5)}deg);opacity:${1-pr(l,0.35,0.6)}"></div>`;}}
+  if(t>=43.2){const s2=shake(t,43.2,0.3,30);
+    s+=box({x:720+s2[0],y:1200+s2[1],w:600,h:180,bg:'rgba(255,255,255,.92)',r:24,border:`18px solid ${R}`,rot:-6,sc:slam(t,43.2)});
+    s+=txt('世界で売れた!!',{x:720+s2[0],y:1200+s2[1],size:86,color:R,rot:-6,sc:slam(t,43.2)});}
+  if(t>=44.0)s+=emo('😱',200,1215,lerp(150,225,eo(pr(t,44,44.4))),pop(t,44,0.15),wob(t,30,4));
+  [42.0,43.6].forEach((ct,i)=>{s+=coins(t,ct,540,930,8,i*13);});
+  s+=confetti(t,42,110);
+  if(l<0.12)s+=`<div class="full" style="background:#fff;opacity:${1-l/0.12}"></div>`;
+  return s;}
+function sCloset(t){
+  let s=flat('#2a1a0c');
+  s+=`<div class="full" style="background:radial-gradient(circle at 50% 52%,#FFF7B0 0,${Y} 22%,#FF9D00 55%,#3a1f00 100%)"></div>`;
+  s+=`<div class="full" style="background:repeating-conic-gradient(from ${t*40}deg at 50% 52%,rgba(255,255,255,.35) 0 6deg,transparent 6deg 18deg)"></div>`;
+  ['luna','mirei','alto'].forEach((k,i)=>{s+=card(k,230+i*310,1050+wob(t+i,5,14),0.85,wob(t+i,4,5)+(i-1)*5,{glow:'rgba(255,255,255,.9)'});});
+  for(let i=0;i<14;i++){const ph=(t*1.2+rnd(i)*3)%1;s+=emo('✨',120+rnd(i+3)*840,700+rnd(i+8)*600,60+rnd(i)*60,Math.sin(ph*Math.PI),ph*90);}
+  const open=eo(pr(t,51.6,52.3));
+  const door=(side)=>`<div style="left:${side<0?-540*open:540+540*open}px;top:0;width:540px;height:1920px;background:linear-gradient(90deg,#8a5a2b,#6d431c);border:14px solid ${K}"><div style="left:${side<0?400:60}px;top:900px;width:60px;height:160px;border-radius:30px;background:${K}"></div><div style="left:40px;top:40px;width:430px;height:1810px;border:8px solid rgba(0,0,0,.25)"></div></div>`;
+  s+=door(-1)+door(1);
+  s+=txt('お前の押し入れ',{x:540,y:430,size:130,color:'#fff',sw:28,sc:slam(t,52.0)});
+  s+=txt('世界が待ってる!!',{x:540,y:590,size:124,color:Y,sw:28,rot:-3,sc:slam(t,52.8)});
+  s+=emo('🌍',540,770,150,pop(t,53.2),t*70);
+  return s;}
+const CUTS4=[2,5.2,6.4,6.8,7.2,7.6,8,11.6,14.4,17.2,18.4,22.8,24.4,26.4,29.2,30.8,33.6,36.8,40,45.2,51.6,54.8,59.2];
+function frame(t){
+  let s='';
+  if(t<2)s=sHook(t);
+  else if(t<5.2)s=sRules(t);
+  else if(t<6.4)s=roundTitle(t,5.2,1,'mirei','世界に出品','#C99700',Y);
+  else if(t<8)s=listing(t,6.4,0.4);
+  else if(t<11.6)s=sTranslate(t+11.2);
+  else if(t<14.4)s=sWorld4(t);
+  else if(t<17.2)s=sListed(t);
+  else if(t<18.4)s=roundTitle(t,17.2,2,'alto','海外の買い手','#0A6C8A',C);
+  else if(t<22.8)s=sRequest4(t);
+  else if(t<26.4)s=sOffer(t);
+  else if(t<29.2)s=sFound(t);
+  else if(t<30.8){s=roundTitle(t,29.2,3,'mirei','売れるのか!?','#8F0032',P);
+    if(t>=30.0){const sh=shake(t,30,0.3,24);s+=txt('ついに…',{x:540+sh[0],y:1060+sh[1],size:150,color:'#fff',stroke:K,sw:32,rot:8,sc:slam(t,30.0)});}}
+  else if(t<33.6)s=sWait(t);
+  else if(t<36.8)s=sSold(t);
+  else if(t<40)s=sShip(t);
+  else if(t<42)s=sCount(t);
+  else if(t<45.2)s=sFinal(t);
+  else if(t<51.6)s=sCombo(t);
+  else if(t<54.8)s=sCloset(t);
+  else if(t<59.2)s=sCTA(t);
+  else s=sHook(t-60);
+  const bp=1-((t/BEAT)%1); let z=1+0.012*bp*bp;
+  let fl=0; for(const c of CUTS4){ if(t>=c&&t<c+0.1){fl=1-(t-c)/0.1; z+=0.05*fl;} }
+  if(t>=41.8&&t<42)fl=0;
+  return `<div class="full" style="transform:scale(${z})">${s}</div>${hud(t)}${caption(t)}`+(fl>0?`<div class="full" style="background:#fff;opacity:${fl*0.35}"></div>`:'');
+}
+
+/* ===================== v5: 国内より海外 ===================== */
+function grayBg(t){return burst(t,'#3a3e4d','#4a4f61',20,50)+`<div class="full" style="background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 6px,transparent 6px 12px)"></div>`;}
+function msgB(t,t0,y,m,rot){if(t<t0)return'';const p=eo(pr(t,t0,t0+0.18)),sh=shake(t,t0,0.2,16),dx=lerp(700,0,p);
+  return box({x:540+sh[0]+dx,y:y+sh[1],w:900,h:150,bg:'#fff',r:36,border:`10px solid ${K}`,rot})+emo('💬',170+dx,y,80)+txt(m,{x:590+dx,y,size:58,color:K,rot});}
+function flashW(t,t0,a=0.7){const f=pr(t,t0,t0+0.12);return (t>=t0&&f<1)?`<div class="full" style="background:#fff;opacity:${a*(1-f)}"></div>`:'';}
+function bad(t,t0,word,size=170){if(t<t0)return'';const sh=shake(t,t0,0.4,36);
+  return `<div class="full" style="background:#000;opacity:.5"></div>`+txt('✕',{x:540+sh[0],y:820+sh[1],size:820,color:R,sw:40,op:.9,sc:slam(t,t0)})
+   +txt(word,{x:540,y:1180,size,color:'#fff',stroke:R,sw:30,rot:-5,sc:pop(t,t0+0.2)});}
+function hud(t){
+  const sec=t>=5.2&&t<20.4?0:t>=20.4&&t<38?1:t>=38&&t<49.6?2:-1;
+  const w=sec>=0?1020:400;
+  let s=box({x:30+w/2,y:210,w,h:96,bg:K,r:48,border:'6px solid #fff'});
+  if(sec>=0){const a=[5.2,20.4,38][sec],b=[20.4,38,49.6][sec],col=['#8f95ad',Y,C][sec];const fw=(w-16)*pr(t,a,b);
+    s+=box({x:38+fw/2,y:210,w:fw,h:80,bg:col,r:40,op:.3});
+    s+=txt(['国内フリマあるある','海外だと…','セカオクなら'][sec],{x:700,y:208,size:44,color:['#c9cee0',Y,C][sec],skew:-6});}
+  s+=appIcon(84,210,70);
+  s+=txt('セカオク',{x:206,y:208,size:38,color:'#fff'});
+  s+=box({x:340,y:210,w:98,h:46,bg:P,r:23});
+  s+=txt('アプリ',{x:340,y:208,size:27,color:'#fff'});
+  if(t>=3.2&&t<38){
+    s+=txt('※画面・金額は表示例、演出はイメージです',{x:540,y:284,size:24,color:'#fff',op:.9,sw:6});
+    s+=txt('販売・価格を保証するものではありません',{x:540,y:312,size:24,color:'#fff',op:.9,sw:6});}
+  return s;
+}
+function sHook(t){
+  let s=burst(t,'#3B1FA8','#5B34E6',60,45);
+  s+=pill('アプリストアで見つけた',540,410,56,K,'#fff',pop(t,-0.5),-2);
+  if(t<0){s+=emo('📱',540,820,360,pop(t,-0.6),wob(t,10,6));return s;}
+  const sh=shake(t,0,0.4,40);
+  s+=appIcon(540+sh[0],740+sh[1],430,slam(t,0),-4);
+  s+=box({x:775,y:540,w:220,h:92,bg:P,r:46,rot:8,border:`8px solid ${K}`,sc:pop(t,0.2)});s+=txt('アプリ',{x:775,y:538,size:58,color:'#fff',rot:8,sc:pop(t,0.2)});
+  s+=txt('セカオク',{x:540,y:1060,size:170,color:'#fff',sw:34,sc:slam(t,0.3)});
+  if(t>=1.6){const s2=shake(t,1.6,0.3,30);
+    s+=box({x:540+s2[0],y:1250+s2[1],w:760,h:140,bg:Y,r:20,rot:-3,border:`10px solid ${K}`,sc:slam(t,1.6)});
+    s+=txt('試してみた!!',{x:540+s2[0],y:1250+s2[1],size:100,color:K,rot:-3,sc:slam(t,1.6)});}
+  s+=flashW(t,0,0.5);return s;}
+function sTease(t){let s=burst(t,'#B3001B','#E0102F',70);const sh=shake(t,3.2,0.3,36);
+  s+=txt('結果がえぐい',{x:540+sh[0],y:440+sh[1],size:150,color:'#fff',stroke:K,sw:36,rot:-4,sc:slam(t,3.2)});
+  s+=card('mirei',540,800,1.1*pop(t,3.4),wob(t,8,4));
+  s+=pill('国内 5,000円',280,1140,50,'#555','#ddd',pop(t,3.8),-4);
+  s+=txt('▶',{x:545,y:1140,size:70,color:'#fff',sw:14,sc:pop(t,4.0)});
+  if(t>=4.0){s+=mosaic(810,1140,400,110,t,9);s+=txt('海外 ？？？？円',{x:810,y:1140,size:50,color:K,stroke:'#fff',sw:12});
+    s+=`<div style="left:${810-220}px;top:${1140-75}px;width:440px;height:150px;border-radius:20px;border:10px solid #fff;opacity:${0.5+0.5*Math.sin(t*30)}"></div>`;}
+  return s;}
+function sDomTitle(t){let s=grayBg(t);const sh=shake(t,5.2,0.3,30);
+  s+=txt('国内フリマ',{x:540+sh[0],y:560+sh[1],size:180,color:'#d7dbe8',sw:30,sc:slam(t,5.2)});
+  if(t>=5.8){const s2=shake(t,5.8,0.3,30);s+=box({x:540+s2[0],y:820+s2[1],w:720,h:210,bg:Y,r:24,rot:-4,border:`12px solid ${K}`,sc:slam(t,5.8)});
+    s+=txt('あるある',{x:540+s2[0],y:820+s2[1],size:150,color:K,rot:-4,sc:slam(t,5.8)});}
+  s+=emo('😩',540,1130,230,pop(t,6.1),wob(t,14,6));return s;}
+function sPain1(t){let s=grayBg(t);s+=pill('あるある 1/3',540,400,46,K,Y,pop(t,6.8));
+  s+=msgB(t,6.8,570,'値下げできますか？',-2);s+=msgB(t,7.4,750,'半額になりませんか？',2);s+=msgB(t,8.0,930,'1,000円なら即決します',-1);
+  s+=emo('😩',860,1150,180,pop(t,8.2),wob(t,20,5));
+  s+=bad(t,8.8,'値切り地獄');return s;}
+function sPain2(t){let s=grayBg(t);s+=pill('あるある 2/3',540,400,46,K,Y,pop(t,10.4));
+  s+=card('mirei',540,790,1.1*pop(t,10.4),wob(t,3,2),{filter:'grayscale(1) brightness(.75)'});
+  s+=emo('🕸️',730,620,220,pop(t,10.8),10);
+  s+=emo('🍃',lerp(-120,1220,pr(t,10.6,12.4)),1010+Math.sin(t*8)*40,130,1,t*300);
+  s+=pill('出品して1か月…',540,1130,56,K,'#c9cee0',pop(t,11.2),-3);
+  s+=bad(t,12.4,'売れない…',190);return s;}
+function sPain3(t){let s=grayBg(t);s+=pill('あるある 3/3',540,400,46,K,Y,pop(t,14.0));
+  const sh=shake(t,14.3,0.3,24),j=Math.sin(t*30)*3;
+  s+=card('mirei',125,590,0.55*pop(t,14.0),-6,{filter:'grayscale(1) brightness(.8)'});
+  s+=txt('国内相場',{x:640,y:560,size:86,color:'#c9cee0',sw:18,sc:pop(t,14.1)});
+  s+=txt(`5,000<span style="position:static;font-size:100px">円</span>`,{x:620+sh[0]+j,y:770+sh[1],size:220,color:'#c9cee0',sw:36,sc:slam(t,14.3)});
+  for(let i=0;i<4;i++){const ph=((t-14.6)*0.9+i*0.25)%1;if(t>=14.6)s+=emo('⬇️',180+i*240,900+ph*330,120,Math.sin(ph*Math.PI),0,0.9);}
+  s+=bad(t,16.0,'安すぎ',210);return s;}
+function sDomEnd(t){
+  if(t<19.2){let s=flat('#0d0e14');s+=`<div class="full" style="background:radial-gradient(circle at 50% 42%,#2a2d3d,#0d0e14 60%)"></div>`;
+    s+=emo('😩',540,780,lerp(300,400,pr(t,17.6,19.2)),pop(t,17.6),wob(t,3,3));
+    s+=txt('もう無理…',{x:540,y:1160,size:160,color:'#9aa0b5',sw:20,sc:pop(t,17.9)});return s;}
+  let s=burst(t,Y,'#FFB300',120);const sh=shake(t,19.2,0.4,40);
+  s+=txt('じゃあ海外は？',{x:540+sh[0],y:440+sh[1],size:140,color:K,stroke:'#fff',sw:30,rot:-3,sc:slam(t,19.2)});
+  s+=emo('🌍',540,860,430,slam(t,19.2,0.2),t*120);s+=emo('❓',880,620,170,pop(t,19.5),wob(t,14,10));
+  s+=flashW(t,19.2,1);return s;}
+function sOvsTitle(t){let s=burst(t,'#0A2E8A','#1747C9',90,45);const sh=shake(t,20.4,0.4,40);
+  s+=globe(540,900,300,t*2);
+  s+=txt('海外だと',{x:540+sh[0],y:460+sh[1],size:210,color:Y,sw:40,rot:-3,sc:slam(t,20.4)});
+  for(let i=0;i<10;i++){const ph=(t*1.5+rnd(i)*3)%1;s+=emo('✨',100+rnd(i+3)*880,560+rnd(i+8)*700,70+rnd(i)*60,Math.sin(ph*Math.PI),ph*90);}
+  s+=txt('…!?',{x:800,y:1250,size:170,color:'#fff',sw:30,rot:8,sc:pop(t,21.0)});
+  s+=flashW(t,20.4);return s;}
+function sOvs1(t){const done=t>=23.6;let s=done?burst(t,Y,'#FFB300',110):burst(t,'#0A2E8A','#123FB8',70);
+  const sh=shake(t,23.6,0.4,40),v=lerp(5000,8000,eo(pr(t,22.3,23.6)));
+  s+=pill('国内 5,000円',290,410,44,'#555','#ddd',1,-3);
+  s+=card('mirei',165,720,0.58,-6);
+  s+=txt('海外',{x:640,y:550,size:90,color:done?K:'#fff',stroke:done?'#fff':K,sw:18});
+  s+=txt(`${fmt(v)}<span style="position:static;font-size:96px">円</span>`,{x:640+sh[0],y:735+sh[1],size:200,color:done?P:Y,stroke:K,sw:40,sc:done?slam(t,23.6):1+0.05*Math.sin(t*50)});
+  if(t>=24.0){const s2=shake(t,24.0,0.3,30);s+=txt('+3,000円',{x:540+s2[0],y:935+s2[1],size:165,color:'#fff',stroke:K,sw:36,rot:-4,sc:slam(t,24.0)});}
+  if(t>=24.8){const p=pop(t,24.8);s+=rowCard('mirei',540,1205,0.86*p);s+=pill('ウレAIの参考相場',300,1092,34,K,Y,p,-3);}
+  [23.6,24.4,25.2].forEach((ct,i)=>{s+=coins(t,ct,640,735,8,i*13);});
+  s+=confetti(t,23.6,70);s+=flashW(t,23.6,1);return s;}
+function sOvs2(t){let s=burst(t,'#4A0B6B','#6A1296',60,45);const sh=shake(t,26.4,0.3,30);
+  s+=txt('買い手は世界中',{x:540+sh[0],y:410+sh[1],size:124,color:Y,sw:30,rot:-3,sc:slam(t,26.4)});
+  s+=globe(540,850,230,t);let last=-9;
+  WF.forEach((f,i)=>{const ft=26.8+i*0.25;if(t>=ft)last=ft;const a=-Math.PI/2+(i/7)*Math.PI*2+0.45;
+    s+=flagBadge(f,540+Math.cos(a)*365,850+Math.sin(a)*280,t,ft,92,false);});
+  s+=card('mirei',540,855,0.55+0.1*(1-pr(t,last,last+0.2)),wob(t,10,5));
+  if(t>=28.8){const s2=shake(t,28.8,0.3,26);s+=txt('日本の外へ!!',{x:540+s2[0],y:1215+s2[1],size:130,color:'#fff',stroke:K,sw:32,rot:-4,sc:slam(t,28.8)});}
+  return s;}
+function sBenTitle(t){let s=burst(t,'#1B0B4A','#2A1270',70);const sh=shake(t,38,0.4,40);
+  s+=appIcon(540+sh[0],730+sh[1],400,slam(t,38),-4);
+  s+=txt('セカオクなら',{x:540,y:1070,size:150,color:Y,sw:32,sc:slam(t,38.3)});
+  s+=pill('できること',540,1240,60,P,'#fff',pop(t,38.8),-3);
+  s+=flashW(t,38);return s;}
+const BEN=[['世界に売れる','🌍',39.6,Y],['日本語だけでOK','✍️',42.4,C],['月額・出品・成約0円','🆓',45.2,G]];
+function sCombo(t){let s=burst(t,'#1B0B4A','#2A1270',70);
+  s+=box({x:540,y:395,w:600,h:92,bg:K,r:46});s+=appIcon(300,395,62);s+=txt('セカオクなら',{x:580,y:393,size:50,color:'#fff'});
+  BEN.forEach(([w,e,t0,c],i)=>{if(t<t0)return;const y=565+i*190,sh=shake(t,t0,0.3,34),sc=slam(t,t0,0.14),n=[...w].length;
+    s+=box({x:540+sh[0],y:y+sh[1],w:960,h:165,bg:c,r:30,border:`12px solid ${K}`,rot:(i%2?1.5:-1.5),sc});
+    s+=emo(e,150+sh[0],y+sh[1],105,sc);
+    s+=txt(w,{x:610+sh[0],y:y+sh[1],size:n>8?66:n>6?84:100,color:K,rot:(i%2?1.5:-1.5),sc});
+    s+=txt(`${i+1} HIT`,{x:915,y:y-98,size:50,color:'#fff',sw:12,skew:-10,rot:8,sc:pop(t,t0+0.1)});});
+  BEN.forEach(([w,e,t0,c],i)=>{const l=t-t0;if(l>=0&&l<0.55){s+=emo(e,540,880,lerp(300,640,eo(l/0.55)),1,0,1-pr(l,0.25,0.55));s+=flashW(t,t0);}});
+  if(t>=48.0){const sh=shake(t,48.0,0.5,40);
+    s+=txt('3 COMBO!!',{x:540+sh[0],y:1190+sh[1],size:180,color:Y,stroke:P,sw:34,skew:-10,rot:-3,sc:slam(t,48.0)*(1+0.04*Math.sin(t*30))});
+    s+=confetti(t,48.0,60);}
+  return s;}
+function sVerdict(t){let s=burst(t,Y,'#FFB300',120);const sh=shake(t,53.0,0.5,46);
+  s+=txt('国内より',{x:540,y:500,size:160,color:'#fff',stroke:K,sw:36,rot:-3,sc:slam(t,52.4)});
+  s+=txt('海外!!',{x:540+sh[0],y:790+sh[1],size:330,color:P,stroke:K,sw:50,rot:-3,sc:slam(t,53.0)});
+  s+=emo('🌍',540,1160,250,pop(t,53.2),t*100);
+  s+=confetti(t,53.0,80);s+=flashW(t,52.4)+flashW(t,53.0,1);return s;}
+function sEnd(t){let s=burst(t,Y,'#FFD000',70,42);const sh=shake(t,57.2,0.4,40);
+  s+=appIcon(540+sh[0],730+sh[1],440,slam(t,57.2),-4);
+  s+=box({x:780,y:525,w:220,h:92,bg:P,r:46,rot:8,border:`8px solid ${K}`,sc:pop(t,57.4)});s+=txt('アプリ',{x:780,y:523,size:58,color:'#fff',rot:8,sc:pop(t,57.4)});
+  s+=txt('セカオク',{x:540,y:1075,size:180,color:K,stroke:'#fff',sw:26,sc:slam(t,57.4)});
+  s+=box({x:540,y:1270,w:960,h:100,bg:K,r:50,sc:pop(t,57.8)});s+=txt('日本のアニメグッズを、世界に売ろう',{x:540,y:1268,size:52,color:'#fff',sc:pop(t,57.8)});
+  s+=confetti(t,57.2,70);s+=flashW(t,57.2);return s;}
+const CUTS5=[1.6,3.2,5.2,6.8,10.4,14,17.6,20.4,22,26.4,30,33.6,38,39.6,52.4,54.4,57.2,59.2];
+function frame(t){
+  let s='';
+  if(t<3.2)s=sHook(t);
+  else if(t<5.2)s=sTease(t);
+  else if(t<6.8)s=sDomTitle(t);
+  else if(t<10.4)s=sPain1(t);
+  else if(t<14.0)s=sPain2(t);
+  else if(t<17.6)s=sPain3(t);
+  else if(t<20.4)s=sDomEnd(t);
+  else if(t<22.0)s=sOvsTitle(t);
+  else if(t<26.4)s=sOvs1(t);
+  else if(t<30.0)s=sOvs2(t);
+  else if(t<33.6)s=sSold(t+3.6);
+  else if(t<38.0)s=sFinal(t+8.4);
+  else if(t<39.6)s=sBenTitle(t);
+  else if(t<52.4)s=sCombo(t);
+  else if(t<54.4)s=sVerdict(t);
+  else if(t<57.2)s=sCloset(t-2.8);
+  else if(t<59.2)s=sEnd(t);
+  else s=sHook(t-60);
+  const bp=1-((t/BEAT)%1);let z=1+0.012*bp*bp;
+  let fl=0;for(const c of CUTS5){if(t>=c&&t<c+0.1){fl=1-(t-c)/0.1;z+=0.05*fl;}}
+  return `<div class="full" style="transform:scale(${z})">${s}</div>${hud(t)}${caption(t)}`+(fl>0?`<div class="full" style="background:#fff;opacity:${fl*0.35}"></div>`:'');
+}
+
+
+function sHook(t){
+  let s=burst(t,'#3B1FA8','#5B34E6',60,45);
+  s+=pill('このアプリ',540,410,60,K,'#fff',1,-2);
+  const isc=t<0?pop(t,-0.35,0.2):1+0.12*(1-pr(t,0,0.25));
+  s+=appIcon(540,740,430,isc,-4);
+  if(t<0)return s;
+  s+=box({x:775,y:540,w:220,h:92,bg:P,r:46,rot:8,border:`8px solid ${K}`,sc:pop(t,0.15)});s+=txt('アプリ',{x:775,y:538,size:58,color:'#fff',rot:8,sc:pop(t,0.15)});
+  s+=txt('セカオク',{x:540,y:1060,size:170,color:'#fff',sw:34,sc:pop(t,0.0,0.18)});
+  if(t>=1.6){const s2=shake(t,1.6,0.3,30);
+    s+=box({x:540+s2[0],y:1250+s2[1],w:760,h:140,bg:Y,r:20,rot:-3,border:`10px solid ${K}`,sc:slam(t,1.6)});
+    s+=txt('試してみた!!',{x:540+s2[0],y:1250+s2[1],size:100,color:K,rot:-3,sc:slam(t,1.6)});}
+  return s;}
+const CUTS6=[1.6,3.2,5.2,6.8,10.4,14,17.6,20.4,22,26.4,30,33.6,38,39.6,49.6,51.6,54.4];
+function frame6(t){
+  let s='';
+  if(t<3.2)s=sHook(t);
+  else if(t<5.2)s=sTease(t);
+  else if(t<6.8)s=sDomTitle(t);
+  else if(t<10.4)s=sPain1(t);
+  else if(t<14.0)s=sPain2(t);
+  else if(t<17.6)s=sPain3(t);
+  else if(t<20.4)s=sDomEnd(t);
+  else if(t<22.0)s=sOvsTitle(t);
+  else if(t<26.4)s=sOvs1(t);
+  else if(t<30.0)s=sOvs2(t);
+  else if(t<33.6)s=sSold(t+3.6);
+  else if(t<38.0)s=sFinal(t+8.4);
+  else if(t<39.6)s=sBenTitle(t);
+  else if(t<49.6)s=sCombo(t);
+  else if(t<51.6)s=sVerdict(t+2.8);
+  else if(t<54.4)s=sCloset(t);
+  else if(t<56.4)s=sEnd(t+2.8);
+  else s=sHook(t-57.2);
+  const bp=1-((t/BEAT)%1);let z=1+0.012*bp*bp;
+  let fl=0;for(const c of CUTS6){if(t>=c&&t<c+0.1){fl=1-(t-c)/0.1;z+=0.05*fl;}}
+  return `<div class="full" style="transform:scale(${z})">${s}</div>${hud(t)}${caption(t)}`+(fl>0?`<div class="full" style="background:#fff;opacity:${fl*0.35}"></div>`:'');
+}
+
+function tagBox(x,y,w,h,bg,border){return `<div style="left:${x}px;top:${y-h/2}px;width:${w}px;height:${h}px;background:${bg};border-radius:10px;${border?`border:${border};`:''}transform:skewX(-10deg)"></div>`;}
+function hud(t,notes){
+  const sec=t>=5.2&&t<20.4?0:t>=20.4&&t<38?1:t>=38&&t<49.6?2:-1;
+  let s=tagBox(24,210,318,92,Y,`6px solid ${K}`);
+  s+=appIcon(80,210,64);
+  s+=txt('セカオク',{x:224,y:208,size:44,color:K});
+  s+=tagBox(358,210,112,56,P,`5px solid ${K}`);s+=txt('アプリ',{x:414,y:208,size:30,color:'#fff'});
+  if(sec>=0){const a=[5.2,20.4,38][sec],b=[20.4,38,49.6][sec],col=['#c9cee0',Y,C][sec];
+    s+=tagBox(596,210,460,80,K,`5px solid ${col}`);
+    s+=txt(['国内フリマあるある','海外だと…','セカオクなら'][sec],{x:826,y:208,size:42,color:col,skew:-6});
+    s+=`<div style="left:30px;top:264px;width:1020px;height:10px;background:rgba(0,0,0,.45)"></div><div style="left:30px;top:264px;width:${1020*pr(t,a,b)}px;height:10px;background:${col}"></div>`;}
+  s+=txt('【PR】セカオクのプロモーションです',{x:540,y:1846,size:24,color:'#fff',op:.85,sw:6});
+  s+=txt('※画面・金額は表示例、演出はイメージです。販売・価格を保証するものではありません',{x:540,y:1878,size:21,color:'#fff',op:.75,sw:5});
+  return s;
+}
+function sHook0(t){
+  let s=burst(t,'#B3001B','#E0102F',80,48);
+  s+=pill('そのグッズ',540,410,60,K,'#fff',pop(t,-0.45),-3);
+  s+=card('mirei',540,1050,0.78*pop(t,-0.6),wob(t,9,5));
+  if(t<0)return s;
+  const k=1+0.14*(1-pr(t,0,0.25));
+  s+=txt('国内で売ると',{x:540,y:545,size:132,color:'#fff',stroke:K,sw:32,rot:-3,sc:k});
+  if(t>=0.5){const sh=shake(t,0.5,0.45,44);
+    s+=txt('損かも!?',{x:540+sh[0],y:760+sh[1],size:250,color:Y,stroke:K,sw:48,rot:-4,sc:slam(t,0.5)});
+    s+=emo('😱',170,1040,190,pop(t,0.7),wob(t,24,5));s+=emo('💸',915,1030,180,pop(t,0.8),wob(t,12,12));
+    s+=flashW(t,0.5,0.6);}
+  if(t>=1.3){const p=pop(t,1.3);
+    s+=pill('国内 5,000円',280,1290,50,'#555','#ddd',p,-3);
+    s+=txt('▶',{x:545,y:1290,size:70,color:'#fff',sw:14,sc:p});
+    s+=mosaic(810,1290,400,110,t,9);s+=txt('海外 ？？？？円',{x:810,y:1290,size:50,color:K,stroke:'#fff',sw:12});
+    s+=`<div style="left:${810-220}px;top:${1290-75}px;width:440px;height:150px;border-radius:20px;border:10px solid #fff;opacity:${0.5+0.5*Math.sin(t*30)}"></div>`;}
+  return s;}
+function frame(t){
+  if(t>=2.8&&t<59.2)return frame6(t-2.8);
+  const u=t<2.8?t:t-60, bp=1-((t/BEAT)%1);
+  return `<div class="full" style="transform:scale(${1+0.012*bp*bp})">${sHook0(u)}</div>${hud(-1,u>=0)}`;
+}
+
+
+function sHookB(t){
+  let s=burst(t,'#3B1FA8','#5B34E6',60,45);
+  s+=appIcon(540,700,460,1+0.12*(1-pr(t,0,0.25)),-4);
+  s+=txt('セカオク',{x:540,y:1050,size:180,color:'#fff',sw:34,sc:pop(t,0.0,0.18)});
+  s+=pill('新登場!!',540,410,64,Y,K,1+0.12*(1-pr(t,0,0.25)),-3);
+  const ns=shake(t,0.3,0.3,24);s+=`<div style="left:${800-105+ns[0]}px;top:${520-105+ns[1]}px;width:210px;height:210px;border-radius:50%;background:${R};border:10px solid #fff;transform:rotate(12deg) scale(${slam(t,0.3)})"></div>`;s+=txt('NEW',{x:800+ns[0],y:518+ns[1],size:84,color:'#fff',rot:12,sc:slam(t,0.3)});
+  if(t>=1.6){const s2=shake(t,1.6,0.3,30);
+    s+=box({x:540+s2[0],y:1250+s2[1],w:760,h:140,bg:Y,r:20,rot:-3,border:`10px solid ${K}`,sc:slam(t,1.6)});
+    s+=txt('試してみた!!',{x:540+s2[0],y:1250+s2[1],size:100,color:K,rot:-3,sc:slam(t,1.6)});}
+  return s;}
+function sEndB(t){let s=burst(t,Y,'#FFD000',70,42);const sh=shake(t,57.2,0.4,40);
+  s+=appIcon(540+sh[0],720+sh[1],460,slam(t,57.2),-4);
+  s+=txt('セカオク',{x:540,y:1075,size:180,color:K,stroke:'#fff',sw:26,sc:slam(t,57.4)});
+  s+=box({x:540,y:1270,w:960,h:100,bg:K,r:50,sc:pop(t,57.8)});s+=txt('日本のアニメグッズを、世界に売ろう',{x:540,y:1268,size:52,color:'#fff',sc:pop(t,57.8)});
+  s+=confetti(t,57.2,70);s+=flashW(t,57.2);return s;}
+function sSecret(t){
+  if(t<52.0){let s=flat('#07070f');s+=`<div class="full" style="background:radial-gradient(circle at 50% 42%,#3a2a6a 0,#151028 38%,#07070f 70%)"></div>`;
+    s+=emo('🤫',540,760,lerp(360,440,pr(t,50.4,52)),pop(t,50.4),wob(t,4,3));
+    s+=txt('ここだけの話…',{x:540,y:1150,size:140,color:'#fff',sw:24,sc:pop(t,50.6)});
+    s+=pill('ひみつ',540,420,56,P,'#fff',pop(t,50.5),-4);return s;}
+  if(t<53.6){let s=burst(t,'#1B0B4A','#3A1596',90);const sh=shake(t,52.0,0.4,44);
+    s+=txt('出たばかりで',{x:540,y:520,size:150,color:'#fff',stroke:K,sw:34,rot:-3,sc:slam(t,52.0)});
+    s+=txt('ライバル少ない',{x:540+sh[0],y:790+sh[1],size:134,color:Y,stroke:K,sw:38,rot:-3,sc:slam(t,52.2)});
+    s+=emo('👀',540,1140,230,pop(t,52.5),wob(t,18,6));s+=flashW(t,52.0,0.8);return s;}
+  let s=burst(t,Y,'#FFB300',130);const sh=shake(t,53.8,0.5,46);
+  s+=txt('今が',{x:540,y:500,size:190,color:'#fff',stroke:K,sw:38,rot:-3,sc:slam(t,53.6)});
+  s+=txt('チャンス!!',{x:540+sh[0],y:790+sh[1],size:188,color:P,stroke:K,sw:48,rot:-3,sc:slam(t,53.8)});
+  s+=emo('🔥',540,1140,250,pop(t,54.0),wob(t,16,8));
+  s+=confetti(t,53.6,80);s+=flashW(t,53.6,1);return s;}
+const CUTS8=[2.8,4.4,6.0,7.6,11.2,14.8,18.4,21.2,22.8,27.2,30.8,34.4,38.8,40.4,50.4,55.2,57.2];
+function frame(t){
+  let s='',h='',c='';const tb=t-0.8;
+  if(t<2.8){s=sHook0(t);h=hud(-1,true);}
+  else if(t<6.0){s=sHookB(t-2.8);h=hud(-1);}
+  else if(t<50.4){
+    if(tb<6.8)s=sDomTitle(tb);else if(tb<10.4)s=sPain1(tb);else if(tb<14)s=sPain2(tb);else if(tb<17.6)s=sPain3(tb);else if(tb<20.4)s=sDomEnd(tb);
+    else if(tb<22)s=sOvsTitle(tb);else if(tb<26.4)s=sOvs1(tb);else if(tb<30)s=sOvs2(tb);else if(tb<33.6)s=sSold(tb+3.6);else if(tb<38)s=sFinal(tb+8.4);
+    else if(tb<39.6)s=sBenTitle(tb);else s=sCombo(tb);
+    h=hud(tb);c=caption(tb);}
+  else if(t<55.2){s=sSecret(t);h=hud(-1);}
+  else if(t<57.2){s=sVerdict(t-2.8);h=hud(-1);}
+  else if(t<59.2){s=sEndB(t);h=hud(-1);}
+  else{s=sHook0(t-60);h=hud(-1);}
+  const bp=1-((t/BEAT)%1);let z=1+0.012*bp*bp;
+  let fl=0;for(const k of CUTS8){if(t>=k&&t<k+0.1){fl=1-(t-k)/0.1;z+=0.05*fl;}}
+  return `<div class="full" style="transform:scale(${z})">${s}</div>${h}${c}`+(fl>0?`<div class="full" style="background:#fff;opacity:${fl*0.35}"></div>`:'');
+}
+
+
+function hudS(sec,frac){
+  let s=tagBox(24,210,318,92,Y,`6px solid ${K}`);
+  s+=appIcon(80,210,64);s+=txt('セカオク',{x:224,y:208,size:44,color:K});
+  s+=tagBox(358,210,112,56,P,`5px solid ${K}`);s+=txt('アプリ',{x:414,y:208,size:30,color:'#fff'});
+  if(sec>=0){const col=['#c9cee0',Y,C][sec];
+    s+=tagBox(596,210,460,80,K,`5px solid ${col}`);
+    s+=txt(['国内フリマあるある','海外だと…','セカオクなら'][sec],{x:826,y:208,size:42,color:col,skew:-6});
+    s+=`<div style="left:30px;top:264px;width:1020px;height:10px;background:rgba(0,0,0,.45)"></div><div style="left:30px;top:264px;width:${1020*frac}px;height:10px;background:${col}"></div>`;}
+  s+=txt('【PR】セカオクのプロモーションです',{x:540,y:1846,size:24,color:'#fff',op:.85,sw:6});
+  s+=txt('※画面・金額は表示例、演出はイメージです。販売・価格を保証するものではありません',{x:540,y:1878,size:21,color:'#fff',op:.75,sw:5});
+  return s;}
+const SEG=[[0,2.1,t=>sHook0(t),0,2.8,-1,1],[2.1,4.2,t=>sHookB(t),0,3.2,-1,1],[4.2,5.1,t=>sDomTitle(t),5.2,6.8,0,1],[5.1,7.2,t=>sPain1(t),6.8,10.4,0,1],[7.2,8.7,t=>sPain2(t),10.4,13.4,0,1],[8.7,10.2,t=>sPain3(t),14.0,17.0,0,1],[10.2,10.8,t=>sDomEnd(t),17.6,18.6,0,1],[10.8,11.7,t=>sDomEnd(t),19.2,20.4,0,0],
+[11.7,12.3,t=>sOvsTitle(t),20.4,21.4,1,0],[12.3,15.3,t=>sOvs1(t),22.0,26.4,1,1],[15.3,16.8,t=>sOvs2(t),26.4,29.0,1,1],[16.8,18.6,t=>sSold(t+3.6),30.0,32.6,1,0],[18.6,21.0,t=>sFinal(t+8.4),33.6,36.8,1,0],
+[21.0,21.9,t=>sBenTitle(t),38.0,39.4,2,0],[21.9,23.1,t=>sCombo(t),39.6,41.2,2,0],[23.1,24.3,t=>sCombo(t),42.4,44.0,2,0],[24.3,25.5,t=>sCombo(t),45.2,46.8,2,0],[25.5,26.4,t=>sCombo(t),48.0,49.2,2,0],
+[26.4,27.3,t=>sSecret(t),50.4,51.8,-1,1],[27.3,28.8,t=>sSecret(t),52.0,53.59,-1,0],[28.8,29.7,t=>sSecret(t),53.6,55.0,-1,0],[29.7,30.9,t=>sVerdict(t),52.4,54.0,-1,0],[30.9,32.4,t=>sEndB(t),57.2,58.8,-1,0],[32.4,33.01,t=>sHook0(t),-0.8,-0.001,-1,1]];
+const SECR=[[4.2,11.7],[11.7,21.0],[21.0,26.4]];
+function frame(T){
+  let g=SEG[SEG.length-1];for(const x of SEG){if(T>=x[0]&&T<x[1]){g=x;break;}}
+  const st=g[3]+(T-g[0])/(g[1]-g[0])*(g[4]-g[3]);
+  const s=g[2](st),sec=g[5],frac=sec>=0?pr(T,SECR[sec][0],SECR[sec][1]):0;
+  const bp=1-((T/0.3)%1);let z=1+0.014*bp*bp,fl=0;
+  if(g[6]&&T>0.05&&T<g[0]+0.08){fl=1-(T-g[0])/0.08;z+=0.05*fl;}
+  return `<div class="full" style="transform:scale(${z})">${s}</div>${hudS(sec,frac)}${caption(T)}`+(fl>0?`<div class="full" style="background:#fff;opacity:${fl*0.35}"></div>`:'');
+}
+
+
+function sSecret2(t){
+  const dark=()=>flat('#07070f')+`<div class="full" style="background:radial-gradient(circle at 50% 42%,#3a2a6a 0,#151028 38%,#07070f 70%)"></div>`;
+  if(t<52.0){let s=dark();
+    s+=emo('🤫',540,760,lerp(360,440,pr(t,50.4,52)),pop(t,50.4),wob(t,4,3));
+    s+=txt('ここだけの話…',{x:540,y:1150,size:140,color:'#fff',sw:24,sc:pop(t,50.6)});
+    s+=pill('ひみつ',540,420,56,P,'#fff',pop(t,50.5),-4);return s;}
+  if(t<53.6){let s=dark();const sh=shake(t,52.2,0.3,22);
+    s+=pill('ひみつ',540,420,56,P,'#fff',1,-4);
+    s+=txt('まだ',{x:540,y:580,size:150,color:'#fff',sw:28,rot:-3,sc:pop(t,52.0,0.18)});
+    s+=txt('ライバル少ない',{x:540+sh[0],y:800+sh[1],size:134,color:Y,stroke:K,sw:38,rot:-3,sc:slam(t,52.2)});
+    s+=emo('🤫',540,1140,230,1,wob(t,6,4));return s;}
+  let s=dark();
+  s+=`<div class="full" style="background:radial-gradient(circle at 50% 40%,rgba(255,230,0,${0.30+0.08*Math.sin(t*14)}) 0,rgba(255,230,0,0) 46%)"></div>`;
+  s+=pill('ひみつ',540,420,56,P,'#fff',1,-4);
+  s+=txt('今が',{x:540,y:580,size:170,color:'#fff',sw:30,rot:-3,sc:pop(t,53.6,0.18)});
+  s+=txt('チャンス',{x:540,y:810,size:220,color:Y,stroke:K,sw:44,rot:-3,sc:pop(t,53.75,0.22),shadow:'0 0 60px rgba(255,230,0,.8)'});
+  s+=emo('😏',540,1140,240,pop(t,53.9),wob(t,6,4));
+  for(let i=0;i<12;i++){const ph=(t*1.6+rnd(i)*3)%1;s+=emo('✨',100+rnd(i+3)*880,480+rnd(i+8)*760,60+rnd(i)*60,Math.sin(ph*Math.PI),ph*90);}
+  return s;}
+const SEG13=SEG.slice(0,18).concat([[26.4,27.6,t=>sSecret2(t),50.4,51.9,-1,1],[27.6,29.1,t=>sSecret2(t),52.0,53.59,-1,0],[29.1,30.3,t=>sSecret2(t),53.6,55.0,-1,0],[30.3,31.5,t=>sVerdict(t),52.4,54.0,-1,0],[31.5,33.0,t=>sEndB(t),57.2,58.8,-1,0],[33.0,33.61,t=>sHook0(t),-0.8,-0.001,-1,1]]);
+function frame(T){
+  let g=SEG13[SEG13.length-1];for(const x of SEG13){if(T>=x[0]&&T<x[1]){g=x;break;}}
+  const st=g[3]+(T-g[0])/(g[1]-g[0])*(g[4]-g[3]);
+  const s=g[2](st),sec=g[5],frac=sec>=0?pr(T,SECR[sec][0],SECR[sec][1]):0;
+  const bp=1-((T/0.3)%1);let z=1+0.014*bp*bp,fl=0;
+  if(g[6]&&T>0.05&&T<g[0]+0.08){fl=1-(T-g[0])/0.08;z+=0.05*fl;}
+  return `<div class="full" style="transform:scale(${z})">${s}</div>${hudS(sec,frac)}${caption(T)}`+(fl>0?`<div class="full" style="background:#fff;opacity:${fl*0.35}"></div>`:'');
+}
+
+
+/* ===================== 2026-12-08: 訴求ABテスト 高値販売-A（問いかけ） ===================== */
+const SC=[[0,3.1,'q'],[3.1,6.6,'ure'],[6.6,8.6,'dom'],[8.6,10.5,'ovs'],[10.5,12.6,'diff'],[12.6,15.1,'jp'],[15.1,18.1,'world'],[18.1,20.0,'ship'],[20.0,25.3,'end']];
+const CAPA=[[3.1,6.6,'ウレAIで海外相場をチェック'],[6.6,8.6,'国内相場 5,000円（表示例）'],[8.6,10.5,'海外相場 8,000円（表示例）'],[10.5,12.6,'その差 +3,000円！'],[12.6,15.1,'日本語で出品するだけ'],[15.1,18.1,'自動翻訳で海外のファンへ'],[18.1,20.0,'売れたらQRコードで発送']];
+function capA(t){for(const [a,b,s] of CAPA){if(t>=a&&t<b){
+  const n=[...s],k=Math.ceil(n.length*pr(t,a,a+Math.min(1.4,(b-a)*0.6)));
+  const html=n.map((ch,i)=>`<span style="position:static;color:${i<k?Y:'#fff'}">${ch}</span>`).join('');
+  const size=Math.max(44,Math.min(76,Math.floor(900/n.length)));
+  return `<div class="c" style="left:540px;top:1410px;font-size:${size}px;-webkit-text-stroke:16px ${K};paint-order:stroke fill;transform:translate(-50%,-50%) scale(${lerp(1.15,1,eo(pr(t,a,a+0.12)))})">${html}</div>`;}}return '';}
+function hudA(t){
+  const sec=t>=3.1&&t<12.6?0:t>=12.6&&t<20.0?1:-1;
+  let s=tagBox(24,210,318,92,Y,`6px solid ${K}`);
+  s+=appIcon(80,210,64);s+=txt('セカオク',{x:224,y:208,size:44,color:K});
+  s+=tagBox(358,210,112,56,P,`5px solid ${K}`);s+=txt('アプリ',{x:414,y:208,size:30,color:'#fff'});
+  if(sec>=0){const a=[3.1,12.6][sec],b=[12.6,20.0][sec],col=[Y,C][sec];
+    s+=tagBox(596,210,460,80,K,`5px solid ${col}`);
+    s+=txt(['海外相場チェック','セカオクなら'][sec],{x:826,y:208,size:42,color:col,skew:-6});
+    s+=`<div style="left:30px;top:264px;width:1020px;height:10px;background:rgba(0,0,0,.45)"></div><div style="left:30px;top:264px;width:${1020*pr(t,a,b)}px;height:10px;background:${col}"></div>`;}
+  s+=txt('【PR】セカオクのプロモーションです',{x:540,y:1846,size:24,color:'#fff',op:.85,sw:6});
+  s+=txt('※画面・金額は表示例、演出はイメージです。販売・価格を保証するものではありません',{x:540,y:1878,size:21,color:'#fff',op:.75,sw:5});
+  return s;}
+function sQ(t){
+  let s=burst(t,'#0A2E8A','#1747C9',70,48);
+  const k=1+0.12*(1-pr(t,0,0.25));
+  s+=pill('そのフィギュア',540,400,60,K,'#fff',k,-3);
+  s+=txt('海外のほうが',{x:540,y:565,size:130,color:'#fff',stroke:K,sw:30,rot:-3,sc:k});
+  s+=txt('高く売れる',{x:540,y:755,size:170,color:Y,stroke:K,sw:42,rot:-3,sc:k});
+  s+=card('mirei',540,1085+wob(t,5,10),0.85,wob(t,9,5));
+  {const sh=shake(t,0.5,0.4,36),ks=t<0.5?k:lerp(1.5,1,eo(pr(t,0.5,0.66)));
+    s+=txt('かも？',{x:790+sh[0],y:1050+sh[1],size:140,color:'#fff',stroke:P,sw:34,rot:8,sc:ks});
+    s+=flashW(t,0.5,0.5);}
+  s+=emo('🤔',180,1000,150,pop(t,0.9),wob(t,14,6));
+  if(t>=1.5){const p=pop(t,1.5);
+    s+=pill('国内 5,000円',280,1340,46,'#555','#ddd',p,-3);
+    s+=txt('▶',{x:545,y:1340,size:64,color:'#fff',sw:14,sc:p});
+    s+=mosaic(810,1340,400,104,t,9);s+=txt('海外 ？？？？円',{x:810,y:1340,size:48,color:K,stroke:'#fff',sw:12,sc:p});
+    s+=`<div style="left:${810-220}px;top:${1340-72}px;width:440px;height:144px;border-radius:20px;border:10px solid #fff;opacity:${0.5+0.5*Math.sin(t*30)}"></div>`;}
+  return s;}
+function sUre(t){const t0=3.1;let s=burst(t,'#3B1FA8','#5B34E6',40);const w=400;
+  s+=ureLabel(t,t0);
+  s+=phone('s02_ureai',540,880,w,pop(t,t0+0.05),-3,t>=4.0?hl(w,0.15,0.105,t):'');
+  s+=emo('🔍',880,620,150,pop(t,3.6),wob(t,10,8));
+  s+=flagBadge('🇺🇸',150,760,t,4.6,80,false);s+=flagBadge('🇫🇷',930,1040,t,4.9,80,false);s+=flagBadge('🇹🇼',150,1120,t,5.2,80,false);
+  s+=flashW(t,t0,0.5);return s;}
+function sDomA(t){const t0=6.6;let s=grayBg(t);
+  s+=pill('国内相場（表示例）',540,410,50,K,'#ddd',pop(t,t0),-2);
+  s+=card('mirei',540,800,1.0,wob(t,4,2),{filter:'grayscale(1) brightness(.85)'});
+  s+=txt(`5,000<span style="position:static;font-size:90px">円</span>`,{x:540,y:1180,size:180,color:'#e5e5e5',stroke:K,sw:36,sc:slam(t,t0+0.3)});
+  return s;}
+function sOvsA(t){const t0=8.6,done=t>=9.5;let s=done?burst(t,Y,'#FFB300',110):burst(t,'#0A2E8A','#123FB8',70);
+  const v=lerp(5000,8000,eo(pr(t,8.7,9.5))),sh=shake(t,9.5,0.4,40);
+  s+=pill('海外相場（表示例）',540,410,50,K,Y,pop(t,t0),-2);
+  ['🇺🇸','🇫🇷','🇹🇼','🇬🇧'].forEach((f,i)=>{s+=flagBadge(f,[190,890,190,890][i],[640,640,960,960][i],t,8.75+i*0.15,78,false);});
+  s+=card('mirei',540,800,1.0+0.06*(1-pr(t,9.5,9.8)),wob(t,8,4),{glow:'rgba(255,255,255,.7)'});
+  s+=txt(`${fmt(v)}<span style="position:static;font-size:96px">円</span>`,{x:540+sh[0],y:1180+sh[1],size:200,color:done?P:Y,stroke:K,sw:40,sc:done?slam(t,9.5):1+0.04*Math.sin(t*50)});
+  if(done){s+=confetti(t,9.5,60);s+=flashW(t,9.5,0.8);}
+  return s;}
+function sDiffA(t){const t0=10.5;let s=burst(t,P,'#8F0032',80);const sh=shake(t,t0,0.35,40);
+  s+=ureLabel(t,t0);
+  s+=txt(`+${fmt(3000)}<span style="position:static;font-size:110px;color:#fff">円</span>`,{x:540+sh[0],y:630+sh[1],size:240,color:Y,stroke:K,sw:44,sc:slam(t,t0)});
+  s+=rowCard('mirei',540,900,pop(t,t0+0.3));
+  s+=pill('国内 5,000円 ▶ 海外 8,000円',540,1135,44,K,'#fff',pop(t,t0+0.6),-2);
+  s+=pill('ウレAIの参考相場・表示例',540,1255,32,'#fff',K,pop(t,t0+0.8),2);
+  s+=flashW(t,t0,0.6);return s;}
+function sJpA(t){const t0=12.6;let s=burst(t,'#0A6C8A','#0E88AD',30);const sh=shake(t,t0,0.3,30);
+  s+=txt('セカオクなら',{x:540+sh[0],y:420+sh[1],size:120,color:Y,stroke:K,sw:28,rot:-3,sc:slam(t,t0)});
+  s+=phone('s01_detail',370,900,360,pop(t,t0+0.15),-4);
+  s+=pill('日本語でOK',800,700,56,Y,K,pop(t,13.2),5);
+  s+=emo('✍️',800,930,190,pop(t,13.5),wob(t,14,8));
+  s+=pill('かんたん出品',800,1160,46,K,'#fff',pop(t,14.0),-4);
+  s+=flashW(t,t0,0.6);return s;}
+function sWorldA(t){const t0=15.1;let s=burst(t,'#4A0B6B','#6A1296',60,45);const sh=shake(t,t0,0.3,30);
+  s+=txt('自動翻訳で海外へ',{x:540+sh[0],y:420+sh[1],size:110,color:Y,stroke:K,sw:28,rot:-3,sc:slam(t,t0)});
+  s+=globe(540,840,230,t);let last=-9;
+  WF.forEach((f,i)=>{const ft=15.5+i*0.25;if(t>=ft)last=ft;const a=-Math.PI/2+(i/7)*Math.PI*2+0.45;
+    s+=flagBadge(f,540+Math.cos(a)*365,840+Math.sin(a)*270,t,ft,88,false);});
+  s+=card('mirei',540,845,0.55+0.1*(1-pr(t,last,last+0.2)),wob(t,10,5));
+  s+=pill('🌐 英語が苦手でも',540,1265,40,K,'#fff',pop(t,16.6),-2);
+  s+=flashW(t,t0,0.6);return s;}
+function sShipA(t){return sShip(t+18.7)+flashW(t,18.1,0.6);}
+function sEndA(t){let s=burst(t,Y,'#FFD000',70,42);
+  if(t<23.2){const sh=shake(t,20.0,0.4,36);
+    s+=appIcon(540+sh[0],690+sh[1],400,slam(t,20.0),-4);
+    s+=box({x:770,y:520,w:220,h:92,bg:P,r:46,rot:8,border:`8px solid ${K}`,sc:pop(t,20.2)});s+=txt('アプリ',{x:770,y:518,size:58,color:'#fff',rot:8,sc:pop(t,20.2)});
+    s+=txt('あなたのグッズも',{x:540,y:1010,size:110,color:K,stroke:'#fff',sw:24,rot:-2,sc:pop(t,20.3)});
+    s+=txt('海外相場をチェック',{x:540,y:1170,size:100,color:P,stroke:K,sw:28,rot:-2,sc:slam(t,20.9)});
+    s+=flashW(t,20.0);return s;}
+  const sh=shake(t,23.2,0.5,44);
+  s+=appIcon(540+sh[0],690+sh[1],440,1+0.1*(1-pr(t,23.2,23.5)),-4);
+  s+=box({x:780,y:500,w:220,h:92,bg:P,r:46,rot:8,border:`8px solid ${K}`});s+=txt('アプリ',{x:780,y:498,size:58,color:'#fff',rot:8});
+  s+=txt('セカオク',{x:540+sh[0],y:1065+sh[1],size:190,color:K,stroke:'#fff',sw:28,sc:slam(t,23.2)});
+  s+=box({x:540,y:1265,w:960,h:100,bg:K,r:50,sc:pop(t,23.6)});s+=txt('日本のアニメグッズを、世界に売ろう',{x:540,y:1263,size:52,color:'#fff',sc:pop(t,23.6)});
+  s+=confetti(t,23.2,80);s+=flashW(t,23.2,1);return s;}
+const SCF={q:sQ,ure:sUre,dom:sDomA,ovs:sOvsA,diff:sDiffA,jp:sJpA,world:sWorldA,ship:sShipA,end:sEndA};
+function frame(T){
+  let g=SC[SC.length-1];for(const x of SC){if(T>=x[0]&&T<x[1]){g=x;break;}}
+  const s=SCF[g[2]](T);
+  const bp=1-((T/0.3)%1);let z=1+0.012*bp*bp,fl=0;
+  if(g[0]>0&&T<g[0]+0.08){fl=1-(T-g[0])/0.08;z+=0.04*fl;}
+  return `<div class="full" style="transform:scale(${z})">${s}</div>${hudA(T)}${capA(T)}`+(fl>0?`<div class="full" style="background:#fff;opacity:${fl*0.3}"></div>`:'');
+}
+
+async function seek(t){const st=document.getElementById('stage');st.innerHTML=frame(t);
+  await Promise.all([...st.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));}
+seek(0);
+</script></body></html>
