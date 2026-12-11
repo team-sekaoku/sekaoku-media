@@ -4,7 +4,7 @@ kit/README.md の「自己学習ループ」で使う。いまのベースはい
 
 ## いまのベース
 - 型の名前：ドパガキ新型
-- 作った日：（まだ。2026-12-12 のAB回で kit/engine/ab_template.html として作る予定）
+- 作った日：2026-12-12（最初の回は「海外需要-A」。kit/engine/day_2026-12-12.html）
 - ファイル：kit/engine/ab_template.html
 
 ## 確認テスト中の見せ方
