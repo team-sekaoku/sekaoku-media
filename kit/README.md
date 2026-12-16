@@ -48,7 +48,14 @@
    - 直近の相場データから、国内と海外の相場の差が大きい物・海外で探されている物などを1つ選んで「本日の注目商品」にする。選び方と使った行（商品名・日付・金額）を log.csv の notes に書く。同じ商品を7日以内に重ねない
    - ユーザーの個人情報（名前・メール・住所・出品者IDなど）が入った列は読まない・出さない。商品と相場の列だけを読む
    - コネクタが使えない日やデータが取れない日は、Google Drive（タイトルに「ウレAI」を含む直近7日のファイル）を見て、それもなければ 2. の越境豆知識にする
-   - ウレAIデータの場所：（初回に書き足す）
+   - ウレAIデータの場所（2026-12-17 確認。読み取りのみ・SELECT だけ）：
+     - **メイン：Supabase プロジェクト `sekaoku-v2`（id `chvcswaoptpyqzphwgjf`）＝本番アプリ**。`public.ranking_snapshots`（毎日 19:00 UTC ごろ更新）
+       - `kind='trending_searches'` の `payload->'byLocale'`：アプリの表示言語ごと（en／ko／zh-Hans／zh-Hant／ja）の検索ワード上位10。例（12-16）：英語＝トヨタ MR2・ポケモン・ちいかわ・トミカ・Lorcana、繁体字＝遊戯王・ハンドタオル・トミカ。「海外の人がいまセカオクで探しているもの」として使える。前の日とくらべて新しく入ったワード・順位が上がったワードを優先して選ぶ
+       - `kind='weekly_ranking'` の `payload->'productIds'` → `public.products`（name, price_jpy, view_count, status='active' のみ）：今週よく見られた出品。使うのは商品名（作品名＋種類にぼかす）と出品価格だけ。seller_id・出品者の名前・商品写真・説明文は使わない
+       - 例のクエリ：`select payload->'byLocale' from ranking_snapshots where kind='trending_searches' order by computed_at desc limit 2`
+     - 言い方：表示言語は国とは限らないので「英語で使っている人」「繁体字（台湾・香港など）で使っている人」と言う。人数・回数は少ないので数字は出さず「セカオクのアプリ内で検索されているワード（〇月〇日時点）」と書く。出品価格は「出品価格の例」と書き、相場・売れた値段とは言わない
+     - **参考：Supabase プロジェクト `sekaoku-core`（id `oaumvwfoqxxpflotztsz`）の `ure_ai_trending_keywords`・`ure_ai_country_rankings`** は 2026-06-16 の固定データ（更新されていない）、`ure_ai_market_knowledge` は0件。created_at が直近7日以内になるまで使わない
+     - 個人情報が入るテーブル（users, seller_profiles, buyer_profiles, shipping_addresses, identity_verifications, auth.* など）、取引・お金のテーブル（transactions, stripe_*, payout_requests, seller_ledger_entries など）は読まない
    - 金額は「ウレAIの参考相場・表示例（〇月〇日時点）」と画面と投稿文の両方に書く。「この値段で売れる」「必ず高く売れる」とは言わない（「海外ではこのくらいの相場も」まで）
    - 商品名は作品名＋種類（例：〇〇のフィギュア）まで。キャラクターの絵・ロゴ・公式画像・商品写真は使わない（実在キャラクターは描かないルールのまま）。箱・カードの形・国旗などの記号で見せる。担当者が自分で撮った写真が素材フォルダにあり、使ってよいと書かれていればそれを使う
    - どこからもデータが取れない日は、ウレAIの数字を作らない（自分で金額を考えない）。その日は 2. の越境豆知識にする
