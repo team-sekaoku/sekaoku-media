@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- SEKAOKU Global: buyer guide (English, 16:9 regular video, 2026-12-20). Render with VW=1920 VH=1080. -->
+<style>
+html,body{margin:0;background:#000}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#0E1736;
+  font-family:'Inter','Noto Sans CJK JP','Noto Color Emoji',sans-serif;font-weight:800;color:#fff}
+#stage *{position:absolute;box-sizing:border-box}
+.c{white-space:nowrap;line-height:1.1;text-align:center}
+.full{left:0;top:0;width:1920px;height:1080px}
+</style></head><body><div id="stage"></div>
+<script>
+const A='../assets/';
+const Y='#FFE600',P='#E6004F',C='#00E5FF',K='#0B0B12',G='#35E06A',NV='#0E1736',NV2='#1B2A5E',CR='#FFF8EC';
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const pr=(t,a,b)=>cl((t-a)/(b-a));
+const lerp=(a,b,x)=>a+(b-a)*x;
+const eo=x=>1-Math.pow(1-x,3);
+const back=x=>{const c=2.0;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const pop=(t,t0,d=0.3)=>t<t0?0:back(pr(t,t0,t0+d));
+const fin=(t,t0,d=0.35)=>t<t0?0:eo(pr(t,t0,t0+d));
+const wob=(t,sp=2,a=4)=>Math.sin(t*sp)*a;
+
+function T(s,o){const {x,y,size=60,color='#fff',w=800,sc=1,op=1,rot=0,align='center',stroke=0,sc0=null}=o;
+  const tr=align==='left'?`translate(0,-50%)`:`translate(-50%,-50%)`;
+  return `<div class="c" style="left:${x}px;top:${y}px;font-size:${size}px;color:${color};opacity:${op};text-align:${align};
+   transform:${tr} rotate(${rot}deg) scale(${sc});transform-origin:${align==='left'?'left center':'center'};${stroke?`-webkit-text-stroke:${stroke}px ${K};paint-order:stroke fill;`:''}">${s}</div>`;}
+function B(o){const {x,y,w,h,bg='#fff',r=24,sc=1,op=1,rot=0,border='',shadow=true,inner=''}=o; if(sc<=0)return'';
+  return `<div style="left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px;background:${bg};border-radius:${r}px;opacity:${op};
+   transform:rotate(${rot}deg) scale(${sc});${border?`border:${border};`:''}${shadow?'box-shadow:0 18px 40px rgba(0,0,0,.35);':''}">${inner}</div>`;}
+function E(e,x,y,size,sc=1,op=1){if(sc<=0)return'';return `<div class="c" style="left:${x}px;top:${y}px;font-size:${size}px;opacity:${op};font-family:'Noto Color Emoji';font-weight:400;transform:translate(-50%,-50%) scale(${sc})">${e}</div>`}
+function bg(t,c1=NV2,c2=NV){let s=`<div class="full" style="background:radial-gradient(circle at 70% 40%,${c1} 0,${c2} 70%)"></div>`;
+  for(let i=0;i<24;i++){const x=(i*173)%1920,y=(i*311)%1080,o=0.15+0.15*Math.sin(t*1.5+i);s+=`<div style="left:${x}px;top:${y}px;width:6px;height:6px;border-radius:3px;background:#fff;opacity:${o}"></div>`;}
+  return s;}
+function logo(x,y,size,sc=1){if(sc<=0)return'';return `<img src="${A}logo_s.png" style="left:${x-size/2}px;top:${y-size/2}px;width:${size}px;height:${size}px;border-radius:${size*0.22}px;transform:scale(${sc});box-shadow:0 20px 50px rgba(0,0,0,.4)">`;}
+function figure(x,y,h,sc=1,rot=0){if(sc<=0)return'';const w=h*543/950;
+  return `<img src="${A}mirei.jpg" style="left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px;border-radius:24px;object-fit:cover;transform:rotate(${rot}deg) scale(${sc});box-shadow:0 24px 60px rgba(0,0,0,.45)">`;}
+function globe(x,y,r,t){let s=`<div style="left:${x-r}px;top:${y-r}px;width:${2*r}px;height:${2*r}px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,#5BC8FF,#1466E0 60%,#0A2E8A);border:10px solid ${K}">`;
+  const L=[[0.15,0.3,0.35,0.25],[0.55,0.2,0.3,0.3],[0.3,0.62,0.3,0.22],[0.7,0.6,0.22,0.2]];
+  L.forEach(([px,py,bw,bh],i)=>{const xx=((px+t*0.05)%1.3)-0.15;s+=`<div style="left:${xx*2*r}px;top:${py*2*r}px;width:${bw*2*r}px;height:${bh*2*r}px;border-radius:45% 55% 50% 40%;background:#3EE07A"></div>`;});
+  return s+'</div>';}
+function chip(s,x,y,size,bg_,col,sc=1){if(sc<=0)return'';let n=0;for(const ch of s)n+=ch.charCodeAt(0)<128?0.58:1;const w=n*size+70,h=size*1.7;
+  return B({x,y,w,h,bg:bg_,r:h/2,sc,inner:`<div class="c" style="left:50%;top:50%;font-size:${size}px;color:${col};transform:translate(-50%,-50%)">${s}</div>`});}
+function stepTag(n,label,t,t0){const p=pop(t,t0);
+  return chip(`STEP ${n}`,250,170,40,Y,K,p)+T(label,{x:380,y:172,size:78,align:'left',sc:fin(t,t0+0.1),stroke:0});}
+function bullet(e,s,x,y,t,t0,size=46){const p=fin(t,t0);if(p<=0)return'';
+  return `<div style="left:${x+lerp(60,0,p)}px;top:${y-45}px;width:900px;height:90px;opacity:${p}">`+
+    `<div style="left:0;top:0;width:90px;height:90px;border-radius:45px;background:rgba(255,255,255,.12)"></div>`+
+    `<div class="c" style="left:45px;top:45px;font-size:50px;font-family:'Noto Color Emoji';font-weight:400;transform:translate(-50%,-50%)">${e}</div>`+
+    `<div class="c" style="left:120px;top:45px;font-size:${size}px;transform:translate(0,-50%);text-align:left">${s}</div></div>`;}
+// phone mockup with an illustrative English listing (not a real screen)
+function phone(x,y,t,t0,mode){const p=pop(t,t0,0.4)*0.9;if(p<=0)return'';const w=430,h=860;
+  let in_='';
+  in_+=`<div style="left:0;top:0;width:${w-24}px;height:70px;background:${NV};"></div>`;
+  in_+=`<div class="c" style="left:30px;top:36px;font-size:26px;color:#fff;transform:translate(0,-50%);text-align:left">SEKAOKU</div>`;
+  if(mode==='find'){
+    in_+=`<div style="left:20px;top:90px;width:${w-64}px;height:60px;border-radius:30px;background:#E9ECF5"></div>`;
+    in_+=`<div class="c" style="left:50px;top:120px;font-size:26px;color:#556;font-weight:600;transform:translate(0,-50%);text-align:left">🔍&nbsp; figure</div>`;
+    in_+=`<img src="${A}mirei.jpg" style="left:20px;top:170px;width:${w-64}px;height:380px;object-fit:cover;border-radius:18px">`;
+    in_+=`<div style="left:20px;top:565px;width:230px;height:40px;border-radius:20px;background:#E6F7EE"></div>`;
+    in_+=`<div class="c" style="left:135px;top:585px;font-size:20px;color:#127A43;font-weight:700;transform:translate(-50%,-50%)">Translated from Japanese</div>`;
+    in_+=`<div class="c" style="left:24px;top:640px;font-size:30px;color:${K};transform:translate(0,-50%);text-align:left">MIREI 1/7 Scale Figure</div>`;
+    in_+=`<div class="c" style="left:24px;top:690px;font-size:24px;color:#667;font-weight:600;transform:translate(0,-50%);text-align:left">Ships from Japan</div>`;
+    in_+=`<div class="c" style="left:24px;top:728px;font-size:44px;color:${P};transform:translate(0,-50%);text-align:left">¥8,000</div>`;
+    in_+=`<div class="c" style="left:24px;top:772px;font-size:22px;color:#556;font-weight:700;transform:translate(0,-50%);text-align:left">→ shown in your currency</div>`;
+  } else {
+    in_+=`<div style="left:20px;top:92px;width:150px;height:44px;border-radius:22px;background:${P}"></div>`;
+    in_+=`<div class="c" style="left:95px;top:114px;font-size:22px;color:#fff;transform:translate(-50%,-50%)">WANTED</div>`;
+    in_+=`<img src="${A}mirei.jpg" style="left:20px;top:155px;width:${w-64}px;height:340px;object-fit:cover;border-radius:18px">`;
+    in_+=`<div class="c" style="left:24px;top:535px;font-size:28px;color:${K};transform:translate(0,-50%);text-align:left">Looking for: MIREI figure</div>`;
+    in_+=`<div class="c" style="left:24px;top:590px;font-size:24px;color:#667;font-weight:600;transform:translate(0,-50%);text-align:left">My price</div>`;
+    in_+=`<div class="c" style="left:24px;top:640px;font-size:46px;color:${P};transform:translate(0,-50%);text-align:left">¥9,000</div>`;
+    in_+=`<div style="left:20px;top:720px;width:${w-64}px;height:74px;border-radius:16px;background:${K}"></div>`;
+    in_+=`<div class="c" style="left:${(w-24)/2}px;top:757px;font-size:28px;color:#fff;transform:translate(-50%,-50%)">Post request</div>`;
+  }
+  return `<div style="left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px;background:#fff;border:12px solid ${K};border-radius:56px;overflow:hidden;transform:scale(${p}) rotate(${wob(t,1.2,1.2)}deg);box-shadow:0 30px 70px rgba(0,0,0,.5)">${in_}
+   <div class="c" style="left:${(w-24)/2}px;top:${h-36}px;font-size:18px;color:#99a;font-weight:600;transform:translate(-50%,-50%)">Example screen (illustration)</div></div>`;}
+
+// ---- scenes ----
+const SC=[[0,2.5,'hook'],[2.5,8.4,'meet'],[8.4,14.2,'ship'],[14.2,22.8,'find'],[22.8,30.6,'buy'],[30.6,45.8,'track'],[45.8,52.3,'wanted'],[52.3,62.8,'know'],[62.8,69.5,'end']];
+function sHook(t){let s=bg(t);
+  s+=figure(1450,540,780,t<0.05?1:pop(t,0.1,0.4),4+wob(t,2,1.5));
+  s+=E('✨',1150,250,90,pop(t,0.5));
+  s+=T('Looking for',{x:130,y:400,size:110,align:'left'});
+  s+=T('anime goods',{x:130,y:530,size:130,color:Y,align:'left'});
+  s+=T('from Japan?',{x:130,y:670,size:130,align:'left'});
+  s+=E('🇯🇵',850,850,110,pop(t,0.8));
+  return s;}
+function sMeet(t){const t0=2.5;let s=bg(t);
+  s+=logo(420,470,360,pop(t,t0,0.4));
+  s+=T('Meet SEKAOKU',{x:1250,y:330,size:110,color:Y,sc:pop(t,t0+0.2)});
+  s+=T('An app where sellers in Japan',{x:1250,y:470,size:56,op:fin(t,t0+0.8)});
+  s+=T('list anime goods for fans worldwide',{x:1250,y:545,size:56,op:fin(t,t0+1.2)});
+  [['Figures','🧸'],['Cards','🃏'],['Plush','🐻'],['And more','📦']].forEach(([w,e],i)=>{
+    s+=chip(`${e} ${w}`,820+i*290,700,40,i%2?C:'#fff',K,pop(t,t0+2.6+i*0.35));});
+  return s;}
+function sShip(t){const t0=8.4;let s=bg(t,'#123A7A',NV);
+  s+=globe(480,520,280,t);
+  s+=E('✈️',480+Math.cos(t*1.5)*360,520+Math.sin(t*1.5)*200,90,pop(t,t0+0.2));
+  s+=T('Ships to',{x:1300,y:300,size:70,op:fin(t,t0+0.2)});
+  s+=T('132',{x:1300,y:450,size:200,color:Y,sc:pop(t,t0+0.4)});
+  s+=T('countries & regions',{x:1300,y:600,size:62,op:fin(t,t0+0.7)});
+  const t1=11.6;
+  if(t>=t1){s+=T('How to buy in 3 steps',{x:1300,y:760,size:56,color:C,sc:pop(t,t1)});
+    ['Find','Buy','Track'].forEach((w,i)=>{s+=chip(`${i+1}. ${w}`,1060+i*240,880,40,Y,K,pop(t,t1+0.4+i*0.3));});}
+  return s;}
+function sFind(t){const t0=14.2;let s=bg(t);
+  s+=stepTag(1,'Find it',t,t0);
+  s+=phone(1500,520,t,t0+0.2,'find');
+  s+=bullet('🌐','Search in your own language',200,360,t,t0+1.0);
+  const L=['English','한국어','简体中文','繁體中文','日本語'];
+  L.forEach((w,i)=>{s+=chip(w,310+i*180,460,28,'rgba(255,255,255,.9)',NV,pop(t,t0+1.6+i*0.15));});
+  s+=bullet('🔤','Listings are translated for you',200,600,t,t0+3.6);
+  s+=bullet('💱','Prices shown in your currency',200,740,t,t0+5.6);
+  return s;}
+function sBuy(t){const t0=22.8;let s=bg(t,'#2A1B5E',NV);
+  s+=stepTag(2,'Buy it',t,t0);
+  // card illustration
+  const p=pop(t,t0+0.3,0.4);
+  s+=B({x:1520,y:500,w:540,h:340,r:36,bg:'linear-gradient(135deg,#7A5CFF,#00B8D9)',sc:p,rot:-6+wob(t,1.5,1.5),
+    inner:`<div style="left:50px;top:70px;width:90px;height:70px;border-radius:12px;background:${Y}"></div>
+     <div class="c" style="left:50px;top:240px;font-size:44px;color:#fff;transform:translate(0,-50%);text-align:left;letter-spacing:6px">•••• •••• •••• 1234</div>
+     <div class="c" style="left:50px;top:310px;font-size:28px;color:#fff;font-weight:600;transform:translate(0,-50%);text-align:left">CARD (EXAMPLE)</div>`});
+  s+=E('✅',1740,320,110,pop(t,t0+3.4));
+  s+=bullet('💳','Pay by card in the app',200,380,t,t0+1.0);
+  s+=bullet('🪪','Sellers are identity-verified',200,540,t,t0+3.0);
+  s+=bullet('📦','Seller ships after payment is confirmed',200,700,t,t0+5.0);
+  return s;}
+function sTrack(t){const t0=30.6;let s=bg(t,'#0B4A5E',NV);
+  s+=stepTag(3,'Track it',t,t0);
+  // route Japan -> you
+  const y=420; s+=B({x:960,y,w:1300,h:16,r:8,bg:'rgba(255,255,255,.25)',shadow:false,sc:fin(t,t0+0.3)});
+  const pp=pr(t,t0+1.0,t0+8.0);
+  s+=B({x:310+650*pp,y,w:1300*pp,h:16,r:8,bg:Y,shadow:false});
+  s+=chip('🇯🇵 Japan',310,y,40,'#fff',NV,pop(t,t0+0.4));
+  s+=chip('🏠 You',1610,y,40,'#fff',NV,pop(t,t0+0.8));
+  s+=E('✈️',310+1300*pp,y-90,80,pop(t,t0+1.0));
+  s+=bullet('📮','Ships from Japan by Japan Post, with tracking',200,600,t,t0+1.4,44);
+  s+=bullet('🤝','Buyer support until your order arrives',200,740,t,t0+5.0,44);
+  const t1=40.4;
+  if(t>=t1){const p=pop(t,t1,0.35);
+    s+=B({x:1360,y:870,w:1000,h:150,r:30,bg:CR,sc:p,inner:`<div class="c" style="left:40px;top:48px;font-size:36px;color:${K};transform:translate(0,-50%);text-align:left">Didn't arrive, or arrived damaged?</div>
+      <div class="c" style="left:40px;top:104px;font-size:36px;color:${P};transform:translate(0,-50%);text-align:left">→ Ask for a refund review</div>`});}
+  return s;}
+function sWanted(t){const t0=45.8;let s=bg(t,'#5E1B3A',NV);
+  s+=chip('WANTED',260,170,44,P,'#fff',pop(t,t0));
+  s+=T("Can't find it?",{x:420,y:172,size:78,align:'left',sc:fin(t,t0+0.1)});
+  s+=phone(1500,520,t,t0+0.2,'wanted');
+  s+=bullet('📝','Post a request with your price',200,420,t,t0+1.2);
+  s+=bullet('📨','Sellers who have it can send an offer',200,580,t,t0+3.4);
+  const t1=t0+4.0;
+  [0,1].forEach(i=>{const p=pop(t,t1+i*0.6,0.35);
+    s+=B({x:600,y:770+i*105,w:760,h:90,r:45,bg:'#fff',sc:p,inner:`<div class="c" style="left:40px;top:45px;font-size:32px;color:${K};transform:translate(0,-50%);text-align:left">📩&nbsp; ${i?'Another offer arrived':'New offer from a seller in Japan'}</div>`});});
+  return s;}
+function sKnow(t){const t0=52.3;let s=bg(t);
+  s+=chip('GOOD TO KNOW',330,170,44,C,K,pop(t,t0));
+  const R=[['🚚','Shipping is calculated at checkout',t0+0.6],['🛃','Import duties or taxes in your country',t0+2.6],['','are usually paid by the buyer',t0+2.9],['🔍','Check the final amount before you pay',t0+6.4]];
+  R.forEach(([e,w,ft],i)=>{const y=330+i*150-(i>=2?40:0);
+    if(e)s+=bullet(e,w,240,y,t,ft,52); else {const p=fin(t,ft);s+=T(w,{x:360+lerp(60,0,p),y,size:52,align:'left',op:p});}});
+  return s;}
+function sEnd(t){const t0=62.8;let s=`<div class="full" style="background:radial-gradient(circle at 50% 45%,#2A3F8F 0,${NV} 65%)"></div>`;
+  s+=logo(960,380,330,pop(t,t0,0.4));
+  s+=T('SEKAOKU',{x:960,y:640,size:140,color:'#fff',sc:pop(t,t0+0.2),stroke:0});
+  s+=T('Japanese anime goods, to fans worldwide',{x:960,y:760,size:52,color:Y,op:fin(t,t0+0.6)});
+  s+=chip(' iPhone &amp; Android',960,870,40,'#fff',NV,pop(t,t0+1.2));
+  return s;}
+const F={hook:sHook,meet:sMeet,ship:sShip,find:sFind,buy:sBuy,track:sTrack,wanted:sWanted,know:sKnow,end:sEnd};
+
+// captions (English subtitles of the narration)
+const CAP=[[0.3,2.4,"Looking for anime goods from Japan?"],
+ [2.6,5.2,"Meet SEKAOKU, an app where sellers in Japan"],[5.2,8.3,"list anime goods for fans around the world."],
+ [8.5,11.1,"It ships to 132 countries and regions."],[11.1,14.0,"Here's how buying works, in three steps."],
+ [14.4,18.0,"Step one: find it. Search in your own language."],[18.0,22.6,"Listings from Japan are translated for you, and prices are shown in your currency."],
+ [23.0,26.2,"Step two: buy it. Pay by card in the app."],[26.2,30.4,"Sellers are identity-verified, and they ship after your payment is confirmed."],
+ [30.8,35.2,"Step three: track it. Items ship from Japan by Japan Post with tracking,"],[35.2,40.2,"and buyer support stays with you until your order arrives."],
+ [40.4,45.6,"If something doesn't arrive, or arrives damaged, you can ask for a refund review."],
+ [46.0,48.8,"Can't find what you want? Post a Wanted request with your price."],[48.8,52.1,"Sellers who have it can send you an offer."],
+ [52.6,57.4,"Good to know: shipping is calculated at checkout, and import duties or taxes"],[57.4,62.6,"in your country are usually paid by the buyer. Always check the final amount before you pay."],
+ [63.0,66.9,"Download SEKAOKU, and find your next treasure from Japan."],[67.0,69.5,"SEKAOKU!"]];
+function cap(t){for(const [a,b,s] of CAP){if(t>=a&&t<b){const size=s.length>70?32:38;
+  return `<div style="left:160px;top:948px;width:1600px;height:62px;border-radius:14px;background:rgba(0,0,0,.6)"></div>`+T(s,{x:960,y:979,size,color:'#fff'});}}return '';}
+function hud(t){let s=B({x:150,y:56,w:240,h:62,r:31,bg:Y,shadow:false,inner:`<img src="${A}logo_s.png" style="left:10px;top:7px;width:48px;height:48px;border-radius:12px"><div class="c" style="left:70px;top:31px;font-size:28px;color:${K};transform:translate(0,-50%);text-align:left">SEKAOKU</div>`});
+  s+=B({x:330,y:56,w:96,h:44,r:22,bg:P,shadow:false,inner:`<div class="c" style="left:50%;top:50%;font-size:22px;color:#fff;transform:translate(-50%,-50%)">App</div>`});
+  s+=B({x:1700,y:56,w:340,h:52,r:26,bg:'rgba(255,255,255,.14)',shadow:false,inner:`<div class="c" style="left:50%;top:50%;font-size:24px;color:#fff;transform:translate(-50%,-50%)">Buyer Guide</div>`});
+  s+=T('[PR] Promotional video by SEKAOKU',{x:960,y:1034,size:20,color:'#fff',op:.85});
+  s+=T('* Screens and prices are examples; visuals are for illustration. Sales and prices are not guaranteed.',{x:960,y:1062,size:18,color:'#fff',op:.75});
+  return s;}
+function frame(t){let g=SC[SC.length-1];for(const x of SC){if(t>=x[0]&&t<x[1]){g=x;break;}}
+  let fl=0;if(g[0]>0&&t<g[0]+0.1)fl=1-(t-g[0])/0.1;
+  return `<div class="full">${F[g[2]](t)}</div>${hud(t)}${cap(t)}`+(fl>0?`<div class="full" style="background:#fff;opacity:${fl*0.12}"></div>`:'');}
+async function seek(t){const st=document.getElementById('stage');st.innerHTML=frame(t);
+  await Promise.all([...st.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));}
+seek(0);
+</script></body></html>

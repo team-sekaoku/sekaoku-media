@@ -1,4 +1,4 @@
-"""HTMLの動画ページを1080x1920/30fpsのmp4にする。
+"""HTMLの動画ページを1080x1920/30fpsのmp4にする（環境変数 VW=1920 VH=1080 で横動画）。
   python3 render.py PAGE.html DURATION OUT.mp4          # 2並列で書き出して結合
   python3 render.py PAGE.html stills OUTDIR t1 t2 ...    # 確認用の静止画
 PAGEは seek(t) 関数を持つこと（engine/base_*.html 参照）。"""
@@ -6,9 +6,10 @@ import sys, subprocess, os, math
 from multiprocessing import Process
 from playwright.sync_api import sync_playwright
 FPS=30
+VW=int(os.environ.get('VW',1080)); VH=int(os.environ.get('VH',1920))  # 横動画は VW=1920 VH=1080
 def ctx(p,url):
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--font-render-hinting=none'])
-    pg=b.new_page(viewport={'width':1080,'height':1920}); pg.goto(url); pg.wait_for_timeout(400); return b,pg
+    pg=b.new_page(viewport={'width':VW,'height':VH}); pg.goto(url); pg.wait_for_timeout(400); return b,pg
 def seg(url,a,b_,out):
     tmp=out.replace('.mp4','.tmp.mp4')
     ff=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','image2pipe','-framerate',str(FPS),'-c:v','mjpeg','-i','-','-c:v','libx264','-crf','20','-preset','veryfast','-pix_fmt','yuv420p','-r',str(FPS),tmp],stdin=subprocess.PIPE)
