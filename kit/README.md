@@ -54,6 +54,7 @@
        - `kind='weekly_ranking'` の `payload->'productIds'` → `public.products`（name, price_jpy, view_count, status='active' のみ）：今週よく見られた出品。使うのは商品名（作品名＋種類にぼかす）と出品価格だけ。seller_id・出品者の名前・商品写真・説明文は使わない
        - 例のクエリ：`select payload->'byLocale' from ranking_snapshots where kind='trending_searches' order by computed_at desc limit 2`
      - 言い方：表示言語は国とは限らないので「英語で使っている人」「繁体字（台湾・香港など）で使っている人」と言う。人数・回数は少ないので数字は出さず「セカオクのアプリ内で検索されているワード（〇月〇日時点）」と書く。出品価格は「出品価格の例」と書き、相場・売れた値段とは言わない
+     - **出品価格の例は「安い」と思われない値段にする（2026-12-20 担当者指示）**。その商品の出品の中で高めの例を選び、目安は **3,000円以上**。条件に合う出品がない日は金額を出さない（商品名だけ見せる）。800円（12-18 ハンドタオル）・1,480円（12-20 プロモカード）のような安く見える例は使わない
      - **参考：Supabase プロジェクト `sekaoku-core`（id `oaumvwfoqxxpflotztsz`）の `ure_ai_trending_keywords`・`ure_ai_country_rankings`** は 2026-06-16 の固定データ（更新されていない）、`ure_ai_market_knowledge` は0件。created_at が直近7日以内になるまで使わない
      - 個人情報が入るテーブル（users, seller_profiles, buyer_profiles, shipping_addresses, identity_verifications, auth.* など）、取引・お金のテーブル（transactions, stripe_*, payout_requests, seller_ledger_entries など）は読まない
    - 金額は「ウレAIの参考相場・表示例（〇月〇日時点）」と画面と投稿文の両方に書く。「この値段で売れる」「必ず高く売れる」とは言わない（「海外ではこのくらいの相場も」まで）
