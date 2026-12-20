@@ -187,7 +187,7 @@
 - **見せ方**：縦1080x1920・30fps・15〜35秒（必ず60秒未満）。英語のナレーション（Speko、Fenrir、language en）と英語の字幕。テンポよく「今日の更新」らしいニュース型（例：上部に「TODAY on SEKAOKU」「JUST LISTED」「PRICE DROP」「RARE FIND」のラベルと日付）。1コマ目から文字、空白コマなし
   - 商品名は英語にして（作品名＋種類、例：Demon Slayer Akaza figure）、金額は円で出す（例 ¥6,000）。「Listed price (example) as of Dec 21. Prices may change.」のように、出品価格であり変わることがあると画面と説明文に書く。値下げは「¥8,000 → ¥6,500」のように前と後を見せる
   - **出品の商品写真は使ってよい（2026-12-20 担当者）**。`product_images`（product_id, storage_path, sort_order）から sort_order の小さい写真を選び、公開バケット `product-images` の URL `https://chvcswaoptpyqzphwgjf.supabase.co/storage/v1/object/public/<storage_path の先頭の「product-images/」を除いた部分>`（取れなければ先頭を除かない形も試す）から取り、作業フォルダ（リポジトリの外、`/home/claude/work/`）に保存して使う。写真はリポジトリに置かない（完成動画の中に入るのはよい）。写真に顔・名前・住所・送り状などの個人情報が写っていたら、その写真は使わない。キャラクターを自分で描く・公式ロゴや公式画像を使うのは今までどおりしない
-    - 2026-12-20 時点では、この作業環境から `chvcswaoptpyqzphwgjf.supabase.co` へのアクセスがネットワーク設定で止められている（担当者に許可を依頼中）。取れない日は写真なしで、箱・カード・フィギュアの形などの記号で見せ、報告の「気になる点」に書く
+    - 2026-12-20 担当者が `chvcswaoptpyqzphwgjf.supabase.co` を許可済み。`…/object/public/product-images/<storage_path の「product-images/」より後ろ>` で HTTP 200 を確認（curl で作業フォルダに保存できる）。取れない日は写真なしで、箱・カード・フィギュアの形などの記号で見せ、報告の「気になる点」に書く
   - 断定しない：「guaranteed」「100%」「best price」「cheapest」「only one in the world」「selling fast」「last chance」などは言わない。在庫は1点ずつなので「Available now」ではなく「Listed now (while it lasts)」程度にする
   - 最後は sekaoku.com の表示（「Shop on sekaoku.com」）と、ロゴ＋日本語の「セカオク！」の叫び（英語の声だと名前の読みが崩れるため）。ナレーションで名前を言うときは「Seh-kah-oh-koo」と書いて合成し、transcribe（language en、keywords ["SEKAOKU","sekaoku.com"]）で確かめる
   - 購入者はWebで買う：「app」「download」「iPhone/Android」は言わない
