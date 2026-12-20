@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<!-- SEKAOKU Global: buyer guide (English, 16:9 regular video, 2026-12-20). Render with VW=1920 VH=1080. -->
+<!-- SEKAOKU Global: buyer guide (English, 16:9 regular video, 2026-12-20). Render with VW=1920 VH=1080. Buyers use the website (sekaoku.com), not the app (2026-12-20). -->
 <style>
 html,body{margin:0;background:#000}
 #stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#0E1736;
@@ -52,7 +52,7 @@ function bullet(e,s,x,y,t,t0,size=46){const p=fin(t,t0);if(p<=0)return'';
 function phone(x,y,t,t0,mode){const p=pop(t,t0,0.4)*0.9;if(p<=0)return'';const w=430,h=860;
   let in_='';
   in_+=`<div style="left:0;top:0;width:${w-24}px;height:70px;background:${NV};"></div>`;
-  in_+=`<div class="c" style="left:30px;top:36px;font-size:26px;color:#fff;transform:translate(0,-50%);text-align:left">SEKAOKU</div>`;
+  in_+=`<div class="c" style="left:30px;top:36px;font-size:26px;color:#fff;transform:translate(0,-50%);text-align:left">🔒 sekaoku.com</div>`;
   if(mode==='find'){
     in_+=`<div style="left:20px;top:90px;width:${w-64}px;height:60px;border-radius:30px;background:#E9ECF5"></div>`;
     in_+=`<div class="c" style="left:50px;top:120px;font-size:26px;color:#556;font-weight:600;transform:translate(0,-50%);text-align:left">🔍&nbsp; figure</div>`;
@@ -89,7 +89,7 @@ function sHook(t){let s=bg(t);
 function sMeet(t){const t0=2.5;let s=bg(t);
   s+=logo(420,470,360,pop(t,t0,0.4));
   s+=T('Meet SEKAOKU',{x:1250,y:330,size:110,color:Y,sc:pop(t,t0+0.2)});
-  s+=T('An app where sellers in Japan',{x:1250,y:470,size:56,op:fin(t,t0+0.8)});
+  s+=T('A marketplace where sellers in Japan',{x:1250,y:470,size:56,op:fin(t,t0+0.8)});
   s+=T('list anime goods for fans worldwide',{x:1250,y:545,size:56,op:fin(t,t0+1.2)});
   [['Figures','🧸'],['Cards','🃏'],['Plush','🐻'],['And more','📦']].forEach(([w,e],i)=>{
     s+=chip(`${e} ${w}`,820+i*290,700,40,i%2?C:'#fff',K,pop(t,t0+2.6+i*0.35));});
@@ -122,7 +122,7 @@ function sBuy(t){const t0=22.8;let s=bg(t,'#2A1B5E',NV);
      <div class="c" style="left:50px;top:240px;font-size:44px;color:#fff;transform:translate(0,-50%);text-align:left;letter-spacing:6px">•••• •••• •••• 1234</div>
      <div class="c" style="left:50px;top:310px;font-size:28px;color:#fff;font-weight:600;transform:translate(0,-50%);text-align:left">CARD (EXAMPLE)</div>`});
   s+=E('✅',1740,320,110,pop(t,t0+3.4));
-  s+=bullet('💳','Pay by card in the app',200,380,t,t0+1.0);
+  s+=bullet('💳','Pay by card at checkout',200,380,t,t0+1.0);
   s+=bullet('🪪','Sellers are identity-verified',200,540,t,t0+3.0);
   s+=bullet('📦','Seller ships after payment is confirmed',200,700,t,t0+5.0);
   return s;}
@@ -162,25 +162,25 @@ function sEnd(t){const t0=62.8;let s=`<div class="full" style="background:radial
   s+=logo(960,380,330,pop(t,t0,0.4));
   s+=T('SEKAOKU',{x:960,y:640,size:140,color:'#fff',sc:pop(t,t0+0.2),stroke:0});
   s+=T('Japanese anime goods, to fans worldwide',{x:960,y:760,size:52,color:Y,op:fin(t,t0+0.6)});
-  s+=chip(' iPhone &amp; Android',960,870,40,'#fff',NV,pop(t,t0+1.2));
+  s+=chip('🌐 sekaoku.com',960,870,44,'#fff',NV,pop(t,t0+1.2));
   return s;}
 const F={hook:sHook,meet:sMeet,ship:sShip,find:sFind,buy:sBuy,track:sTrack,wanted:sWanted,know:sKnow,end:sEnd};
 
 // captions (English subtitles of the narration)
 const CAP=[[0.3,2.4,"Looking for anime goods from Japan?"],
- [2.6,5.2,"Meet SEKAOKU, an app where sellers in Japan"],[5.2,8.3,"list anime goods for fans around the world."],
+ [2.6,5.2,"Meet SEKAOKU, a marketplace where sellers in Japan"],[5.2,8.3,"list anime goods for fans around the world."],
  [8.5,11.1,"It ships to 132 countries and regions."],[11.1,14.0,"Here's how buying works, in three steps."],
  [14.4,18.0,"Step one: find it. Search in your own language."],[18.0,22.6,"Listings from Japan are translated for you, and prices are shown in your currency."],
- [23.0,26.2,"Step two: buy it. Pay by card in the app."],[26.2,30.4,"Sellers are identity-verified, and they ship after your payment is confirmed."],
+ [23.0,26.2,"Step two: buy it. Pay by card at checkout."],[26.2,30.4,"Sellers are identity-verified, and they ship after your payment is confirmed."],
  [30.8,35.2,"Step three: track it. Items ship from Japan by Japan Post with tracking,"],[35.2,40.2,"and buyer support stays with you until your order arrives."],
  [40.4,45.6,"If something doesn't arrive, or arrives damaged, you can ask for a refund review."],
  [46.0,48.8,"Can't find what you want? Post a Wanted request with your price."],[48.8,52.1,"Sellers who have it can send you an offer."],
  [52.6,57.4,"Good to know: shipping is calculated at checkout, and import duties or taxes"],[57.4,62.6,"in your country are usually paid by the buyer. Always check the final amount before you pay."],
- [63.0,66.9,"Download SEKAOKU, and find your next treasure from Japan."],[67.0,69.5,"SEKAOKU!"]];
+ [63.0,66.9,"Visit sekaoku.com, and find your next treasure from Japan."],[67.0,69.5,"SEKAOKU!"]];
 function cap(t){for(const [a,b,s] of CAP){if(t>=a&&t<b){const size=s.length>70?32:38;
   return `<div style="left:160px;top:948px;width:1600px;height:62px;border-radius:14px;background:rgba(0,0,0,.6)"></div>`+T(s,{x:960,y:979,size,color:'#fff'});}}return '';}
 function hud(t){let s=B({x:150,y:56,w:240,h:62,r:31,bg:Y,shadow:false,inner:`<img src="${A}logo_s.png" style="left:10px;top:7px;width:48px;height:48px;border-radius:12px"><div class="c" style="left:70px;top:31px;font-size:28px;color:${K};transform:translate(0,-50%);text-align:left">SEKAOKU</div>`});
-  s+=B({x:330,y:56,w:96,h:44,r:22,bg:P,shadow:false,inner:`<div class="c" style="left:50%;top:50%;font-size:22px;color:#fff;transform:translate(-50%,-50%)">App</div>`});
+  s+=B({x:330,y:56,w:96,h:44,r:22,bg:P,shadow:false,inner:`<div class="c" style="left:50%;top:50%;font-size:22px;color:#fff;transform:translate(-50%,-50%)">Web</div>`});
   s+=B({x:1700,y:56,w:340,h:52,r:26,bg:'rgba(255,255,255,.14)',shadow:false,inner:`<div class="c" style="left:50%;top:50%;font-size:24px;color:#fff;transform:translate(-50%,-50%)">Buyer Guide</div>`});
   s+=T('[PR] Promotional video by SEKAOKU',{x:960,y:1034,size:20,color:'#fff',op:.85});
   s+=T('* Screens and prices are examples; visuals are for illustration. Sales and prices are not guaranteed.',{x:960,y:1062,size:18,color:'#fff',op:.75});
