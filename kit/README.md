@@ -162,7 +162,7 @@
   `https://raw.githubusercontent.com/team-sekaoku/sekaoku-media/main/videos/<ファイル名>`
 - このリポジトリは公開。置いた動画はURLを知っていれば見られるので、承認前の素材を他に置かない
 - Buffer 組織「My organization」、YouTube「SEKAOKU」channelId `6b11fe4e8541f09ecb395595`、TikTok「sekaoku」channelId `6b11fdfa8541f09ecb394b84`
-- 2026-12-20 担当者が Buffer に購入者（海外）向けの YouTube「SEKAOKU Global」channelId `6b27a35201be4a856c850b0c`（https://www.youtube.com/channel/UCtbKNZvbCDZ-9S50ff9bclQ）を追加。何をいつ投稿するかは担当者の指示を待つ（それまで毎日の動画はここに投稿しない）
+- 2026-12-20 担当者が Buffer に購入者（海外）向けの YouTube「SEKAOKU Global」channelId `6b27a35201be4a856c850b0c`（https://www.youtube.com/channel/UCtbKNZvbCDZ-9S50ff9bclQ）を追加。毎日の英語ショートは下の「グローバル（英語）版」に従う
   - 2026-12-20 担当者指示で、購入者向けの説明動画（英語・16:9の通常動画・69.5秒）を投稿：`kit/engine/global_buyer_guide_en.html`（`VW=1920 VH=1080 python3 render.py …` で横に書き出す）、`videos/2026-12-20_global_buyer_guide_en_16x9.mp4`。内容の出典は https://sekaoku.com/ja/sell と https://sekaoku.com/ja/legal/guide。英語のナレーションでは「SEKAOKU」の読みが崩れやすいので、最後の叫びは日本語の「セカオク！」を使った
   - **購入者はアプリではなくWeb（sekaoku.com）で買う（2026-12-20 担当者）**。購入者向けの動画・投稿文では「アプリ」「ダウンロード」「iPhone/Android」と言わず、sekaoku.com に案内する。修正版は `videos/2026-12-20_global_buyer_guide_en_16x9_v2.mp4`（https://www.youtube.com/watch?v=rNvR6aePGHA）。最初の版（アプリと案内した https://www.youtube.com/watch?v=kJEA0PHWbK4）は担当者が YouTube Studio で削除か非公開にする
 - 2026-12-06から YouTube は承認なしで自動公開（担当者了承済み）。公開前の自己チェックに通ったら create_post の schedulingType automatic・mode shareNow で公開し、get_post で公開URLを取る
@@ -173,3 +173,27 @@
 - 下書きを後から公開するときは edit_post に mode shareNow と saveToDraft false の両方を付ける（付けないと下書きのまま残る）
 - Buffer へは、まず upload_asset（organizationId と動画の raw URL）で動画をアップロードし、返ってきた id を create_post の assets の video.id に入れる（2026-12-09 担当者が Buffer を接続し直して使えるようになった）。upload_asset が失敗したときだけ、これまでどおり video に url を直接書く
 - `experiments/log.csv` に1行追加して push する
+
+## グローバル（英語）版：購入者向けの毎日ショート（2026-12-21〜、2026-12-20 担当者指示）
+日本語版とは別に、海外の購入者向けの英語ショートを毎日1本作り、YouTube「SEKAOKU Global」（Buffer channelId `6b27a35201be4a856c850b0c`）に投稿する。TikTok には出さない（担当者の指示があるまで）。日本語版の制作・公開が終わってから作る。担当者のOKは待たない。
+- **ネタ：その日の「最新の動き」で、海外のファンが見たくなるもの**を、その日のデータから1つ選ぶ（担当者の例：本日の注目商品、新しく出品された商品、値下げされた商品、レア商品の紹介）。候補と選び方：
+  1. **Just listed（新着）**：`products` の status='active' で published_at が直近24時間（なければ72時間）の出品。作品名・種類が海外で人気そうなもの、view_count が伸びているものを優先。1本で1〜3商品
+  2. **Price drop（値下げ）**：毎回 `experiments/global_price_snapshot.csv`（列 date, product_id, price_jpy。active の全商品）を前の日の分とくらべ、price_jpy が下がった active の商品。値下げ前→後の金額を見せる。スナップショットは毎回上書きで push する（商品名は書かない）。前の日のスナップショットがない日はこのネタは使えない
+  3. **Rare find（レア）**：名前に 限定・未開封・非売品・プロモ・初版・特典・受注生産・ポケモンセンター など入手しにくさを示す言葉がある active の出品、または高価格帯の出品。「レア」と言うのは、名前や説明に限定・非売品などと書いてある事実があるときだけ。「世界に1つ」などは言わない
+  4. **Trending（検索トレンド）**：`ranking_snapshots` の trending_searches（英語・韓国語・中国語）で新しく入った・上がったワードと、それに合う出品
+  5. **Wanted（探してます）**：`wanted_requests` の status が募集中で新しいもの（title と desired_price_jpy だけ使う。buyer_id・comment は使わない）
+  - 前の日と同じ種類が続かないようにする。同じ商品は7日以内に重ねない。選んだ理由と使った行（商品名・日付・金額・product_id）を log の notes に書く
+  - データの読み方は日本語版と同じ（Supabase `sekaoku-v2` の SELECT だけ。seller_id・出品者名・説明文の個人的な部分・購入者の情報は読まない・出さない）。使う列は products の id, name, price_jpy, status, published_at, view_count, condition, category_id と categories / category_translations の名前だけ
+- **見せ方**：縦1080x1920・30fps・15〜35秒（必ず60秒未満）。英語のナレーション（Speko、Fenrir、language en）と英語の字幕。テンポよく「今日の更新」らしいニュース型（例：上部に「TODAY on SEKAOKU」「JUST LISTED」「PRICE DROP」「RARE FIND」のラベルと日付）。1コマ目から文字、空白コマなし
+  - 商品名は英語にして（作品名＋種類、例：Demon Slayer Akaza figure）、金額は円で出す（例 ¥6,000）。「Listed price (example) as of Dec 21. Prices may change.」のように、出品価格であり変わることがあると画面と説明文に書く。値下げは「¥8,000 → ¥6,500」のように前と後を見せる
+  - 商品写真・キャラクターの絵・公式ロゴは使わない（日本語版と同じ。箱・カード・フィギュアの形などの記号で見せる）。作品名は文字とナレーションで出してよい
+  - 断定しない：「guaranteed」「100%」「best price」「cheapest」「only one in the world」「selling fast」「last chance」などは言わない。在庫は1点ずつなので「Available now」ではなく「Listed now (while it lasts)」程度にする
+  - 最後は sekaoku.com の表示（「Shop on sekaoku.com」）と、ロゴ＋日本語の「セカオク！」の叫び（英語の声だと名前の読みが崩れるため）。ナレーションで名前を言うときは「Seh-kah-oh-koo」と書いて合成し、transcribe（language en、keywords ["SEKAOKU","sekaoku.com"]）で確かめる
+  - 購入者はWebで買う：「app」「download」「iPhone/Android」は言わない
+  - 上部に SEKAOKU のタグ（「Web」）を常時表示。最下部に「[PR] Promotional video by SEKAOKU」「* Listed prices are examples and may change. Visuals are for illustration.」を常時表示
+- **ページ**：`kit/engine/global_day_YYYY-MM-DD.html`（初回は `global_buyer_guide_en.html` の部品と日本語版の縦型エンジンを使って作り、2回目からは前の日のページをコピーして改造）。動画は `videos/YYYY-MM-DD_global_short.mp4`
+- **投稿文（英語）**：タイトルは検索されそうな語を冒頭に、60字以内、末尾に「| SEKAOKU」（例：New Demon Slayer Figures Just Listed from Japan | SEKAOKU）。説明文に、取り上げた商品と出品価格（as of 日付、may change）、「Shop on the web: https://sekaoku.com」（商品ページのURLが確かめられたときだけ商品ページへのリンク。形が分からないときは https://sekaoku.com）、注記「* Listed prices are examples and may change. Sales and prices are not guaranteed. Official promotional video by SEKAOKU.」「* The narration is an AI-generated voice.」、ハッシュタグ3〜5個（#anime #animefigures #japan #SEKAOKU など）
+- **チェック**：`check_words.py` を英語版のページ・lines.json・投稿文にもかけて「NGなし」。それとは別に、上の英語の断定語が入っていないか自分で確かめる
+- **公開**：Buffer で create_post（channelId `6b27a35201be4a856c850b0c`、schedulingType automatic、metadata.youtube は type short、title、categoryId 26、privacy public、madeForKids false、isAiGenerated true）。公開時刻は日本語版と同じ日本時間7:30（mode customScheduled、dueAt `YYYY-MM-DDT07:30:00+09:00`）。7:25を過ぎたら shareNow。7:40の確認で日本語版といっしょに status sent と externalLink を確かめ、エラーならやり直す（2〜3回まで）。チャンネルが別なので、日本語版の「1日の投稿上限」とは別に数えられる
+- **記録**：`experiments/log_global.csv`（列 date, video_file, duration_s, topic_type, products, youtube_post_id, youtube_url, status, notes）に1行追加して push。3日後の再生数は Buffer の get_post（includeMetrics）で取り、notes に書く
+- **報告**：7:40の報告（SendUserMessage と PushNotification）に、英語版のネタ・URL・タイトルも1〜2行で入れる。英語版だけ失敗したときも、その内容を先頭に書く
