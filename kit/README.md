@@ -185,7 +185,11 @@
   - 前の日と同じ種類が続かないようにする。同じ商品は7日以内に重ねない。選んだ理由と使った行（商品名・日付・金額・product_id）を log の notes に書く
   - データの読み方は日本語版と同じ（Supabase `sekaoku-v2` の SELECT だけ。seller_id・出品者名・説明文の個人的な部分・購入者の情報は読まない・出さない）。使う列は products の id, name, price_jpy, status, published_at, view_count, condition, category_id と categories / category_translations の名前だけ
 - **見せ方**：縦1080x1920・30fps・15〜35秒（必ず60秒未満）。英語のナレーション（Speko、Fenrir、language en）と英語の字幕。テンポよく「今日の更新」らしいニュース型（例：上部に「TODAY on SEKAOKU」「JUST LISTED」「PRICE DROP」「RARE FIND」のラベルと日付）。1コマ目から文字、空白コマなし
-  - 商品名は英語にして（作品名＋種類、例：Demon Slayer Akaza figure）、金額は円で出す（例 ¥6,000）。「Listed price (example) as of Dec 21. Prices may change.」のように、出品価格であり変わることがあると画面と説明文に書く。値下げは「¥8,000 → ¥6,500」のように前と後を見せる
+  - 商品名は英語にして（作品名＋種類、例：Demon Slayer Akaza figure）。「Listed price (example) as of Dec 21. Prices may change.」のように、出品価格であり変わることがあると画面と説明文に書く
+  - **金額は米ドルを主にする（2026-12-22 担当者指示「円で言われても海外ではわからない。ドルとかにして」）**。画面は大きく「about $182」、その下に小さく「(¥30,000)」。ナレーションも「about one hundred eighty-two dollars」のようにドルだけで言う（円は言わない）。値下げは「$48 → $39」のように前と後をドルで見せる（下に小さく円）。説明文は「about $182 (¥30,000)」の形
+    - 換算レートは、その日に sekaoku.com のトップ（WebFetch）でドルと円が並んで出ている商品から計算する（2026-12-22 は「$9.06 ￥1,495」＝1ドル約165円。サイトにも「Prices may vary with exchange rates」と書いてある）。取れない日は WebSearch でその日の USD/JPY を調べる。使ったレートと出どころを `experiments/fx_usdjpy.csv`（date, jpy_per_usd, source）に書き、log_global の notes にも書く
+    - ドルは目安なので、必ず「about」を付け、整数に丸める（$10 未満だけ小数1桁まで）。画面の常時表示の注記を「* USD prices are approximate (converted from JPY). Listed prices may change.」に、商品の場面の注記を「Listed price (example) as of Dec 22, about $ at ¥165/$. Prices may change.」のようにする。説明文の注記にも「USD amounts are approximate, converted at about ¥165 = $1 (as of 日付)」を入れる
+    - 換算した金額で「cheap」「deal」などの言い方はしない（今までの断定しないルールのまま）
   - **出品の商品写真は使ってよい（2026-12-20 担当者）**。`product_images`（product_id, storage_path, sort_order）から sort_order の小さい写真を選び、公開バケット `product-images` の URL `https://chvcswaoptpyqzphwgjf.supabase.co/storage/v1/object/public/<storage_path の先頭の「product-images/」を除いた部分>`（取れなければ先頭を除かない形も試す）から取り、作業フォルダ（リポジトリの外、`/home/claude/work/`）に保存して使う。写真はリポジトリに置かない（完成動画の中に入るのはよい）。写真に顔・名前・住所・送り状などの個人情報が写っていたら、その写真は使わない。キャラクターを自分で描く・公式ロゴや公式画像を使うのは今までどおりしない
     - 2026-12-20 担当者が `chvcswaoptpyqzphwgjf.supabase.co` を許可済み。`…/object/public/product-images/<storage_path の「product-images/」より後ろ>` で HTTP 200 を確認（curl で作業フォルダに保存できる）。取れない日は写真なしで、箱・カード・フィギュアの形などの記号で見せ、報告の「気になる点」に書く
   - 断定しない：「guaranteed」「100%」「best price」「cheapest」「only one in the world」「selling fast」「last chance」などは言わない。在庫は1点ずつなので「Available now」ではなく「Listed now (while it lasts)」程度にする
