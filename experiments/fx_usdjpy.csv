@@ -4,3 +4,4 @@ date,jpy_per_usd,source
 2026-12-24,162.0,sekaoku.com は確認せず、WebSearch→tradingeconomics.com の USD/JPY 161.73〜161.86（2026-12-23）を整数に丸めた
 2026-12-25,162.0,WebSearch→tradingeconomics.com の USD/JPY 161.867（2026-12-24）を整数に丸めた
 2026-12-26,162.0,WebFetch→tradingeconomics.com の USD/JPY 161.9345（2026-12-25）を整数に丸めた
+2026-12-27,162.0,WebFetch→tradingeconomics.com の USD/JPY 161.9345（2026-12-25）を整数に丸めた
