@@ -174,6 +174,35 @@
 - Buffer へは、まず upload_asset（organizationId と動画の raw URL）で動画をアップロードし、返ってきた id を create_post の assets の video.id に入れる（2026-12-09 担当者が Buffer を接続し直して使えるようになった）。upload_asset が失敗したときだけ、これまでどおり video に url を直接書く
 - `experiments/log.csv` に1行追加して push する
 
+## 夕方の投稿：ウレAI注目商品（2026-12-28〜、2026-12-27 担当者指示）
+朝7:30の投稿（上の「毎日の作り方」）とは別に、**毎日17:00（日本時間）に日本語のショートをもう1本**、YouTube「SEKAOKU」（Buffer）と TikTok「SEKAOKU」（Postiz）に出す。英語版（SEKAOKU Global）は夕方は出さない。担当者のOKは待たない。動画のルール・NGワード・言葉チェック・PR表示と注記・最後の「セカオク！」・投稿まわりの設定は朝と同じ。
+
+### ウレAIの今の仕様（2026-12-27 確認。アプリ 1.0.2＝iPhone 12-22〜・Android 12-24〜）
+- 担当者のスクリーンショット（12-28 8:35）で確認した画面：
+  - 「**海外で調べる人が増えている**」：作品ごとのカード（例：デート・ア・ライブ **1.7倍**、折れ線グラフ、理由「完結編の劇場公開日と特報映像が発表」、「4週つづけて」）と、その作品の商品1つ（例：figma 時崎狂三 ＋1,238円）。横にスワイプで6枚ほど
+  - 「**利益が大きい順**」（「12月28日の価格」）：商品ごとに「＋○円」（例：レックウザV ＋78,478円、ルギアV ＋24,661円、METAL BUILD エヴァンゲリオン初号機 ＋18,894円）。上昇中の商品には↗のマーク
+  - 商品の詳細：「日本で買う 89,653円（出品8件・売れた4件）→ 海外で売る 135,946円（出品9件・売れた1件）」、内訳（仕入れ・送料・手数料・利益）、「アメリカへEMSで送る計算です。仕入れの送料は含みません」、「日本の商品ページを開く」ボタン
+  - ウレAIに出る件数は 1.0.1 の20件から 1.0.2 で33件に増えた（app_events の ureai_results_shown.result_count）
+- データの場所（Supabase `sekaoku-v2`、SELECT だけ）：
+  - `market.trend_rises`（theme_code, first_day, last_day, multiple＝○倍, weeks＝○週つづけて, countries, line, reason_ja, reason_url, hidden_at）＋ `market.trend_themes`（code, name_ja, name_en, category）。もとは Wikipedia の国ごとの閲覧数（`market.sources` の wikimedia）。hidden_at が入っているものは使わない
+  - `market.trend_theme_items`（theme_code → item_id）でその作品の商品につながる
+  - `market.price_points`（item_id, segment_code, market＝domestic/overseas, observed_on, window_days＝30, listing_count, sold_count, low/p25/median/p75/high/average_jpy）。もとは「AIのWeb検索（OpenAI）」で集めた出品・売れた例（`market.sources` の ai_search）。毎日更新
+  - 商品名は `catalog.item_names`（locale ja、is_display true）、状態の区分は `catalog.price_segments`（未鑑定・PSA 10・新品・未開封・中古 など）
+  - `market.observations`（よその出品ページのタイトル・URL）と `market.item_photos`（よそのサイトの写真）は**使わない**（他社の画像・ページのため）。`ureai.appraisals` は user_id が入るので**読まない**
+  - アプリの「日本で買う／海外で売る」の金額は、price_points の中央値とは少しちがう（アプリの中で計算している）。動画では **price_points の中央値**を「参考相場」として使い、日付を書く。アプリの画面の数字と同じだとは言わない
+
+### 夕方の見せ方（2026-12-27 担当者決定）
+- ネタは毎日1つ：①「海外で調べる人が増えている」作品（trend_rises の last_day が新しく、multiple が大きいもの）か、②国内と海外の参考相場の差が大きい商品（price_points の最新日で、同じ item_id・segment の overseas の中央値 − domestic の中央値が大きいもの。listing_count が少なすぎるものはさける）。できれば①の作品に合う②の商品を組み合わせる
+- 見せる数字：作品の「○倍」「○週つづけて」と理由（reason_ja があるときだけ。出典は reason_url を log の notes に書く）、商品の「国内の参考相場 ○円」「海外の参考相場 ○円」。差を見せるときは「海外の参考相場のほうが ○円高い例」まで
+- **言わないこと**：「利益」「儲け」「仕入れ」「せどり」「転売」「日本で買って海外で売る」。アプリの画面にある言い方でも、動画・投稿文には入れない（仕入れ販売は保留のまま、NGワードのルールもそのまま）。対象は「家にある・持っているグッズ」として話す（例：「持っているなら、海外の相場も見てみて」）
+- 「○倍」は「Wikipedia で海外の人が調べた回数（国ごとの閲覧数）が前より○倍」の意味。「売れる量が○倍」「値段が○倍」とは言わない。画面の注記に「海外のWikipediaの閲覧数（○月○日まで）」と書く
+- 金額の注記：「ウレAIの参考相場（AIがWeb上の出品・売れた例から集めた直近30日の中央値・○月○日時点）。この値段で売れるとは限りません」
+- 画像：キャラクター・公式画像・よその写真は使わない（今までどおり）。箱・カード・フィギュアの形などの記号で見せる。ウレAIの画面は kit/assets の古いスクリーンショットではなく、記号で作る（新しい画面の素材が担当者から届いたらそれを使う）
+- 朝の動画と同じ商品・同じ作品を同じ日に使わない。夕方どうしで同じ商品は7日以内に重ねない
+- 尺 15〜35秒、トーンは落ち着いた・テンポよい紹介（シリーズ名「今日のウレAI」）。最後に短いロゴ＋「セカオク！」
+- ページ `kit/engine/evening_day_YYYY-MM-DD.html`、動画 `videos/YYYY-MM-DD_evening_short.mp4`、記録 `experiments/log_evening.csv`（列は log.csv と同じ。朝の log.csv には書かない＝朝のベース／挑戦の順番がずれないように）
+- 公開：YouTube は Buffer で dueAt `YYYY-MM-DDT17:00:00+09:00`、TikTok は Postiz で date はその日の 08:00（UTC）。16:55を過ぎたらその場で公開。予約したら send_later で 17:10 に戻り、公開を確かめて報告する
+
 ## グローバル（英語）版：購入者向けの毎日ショート（2026-12-21〜、2026-12-20 担当者指示）
 日本語版とは別に、海外の購入者向けの英語ショートを毎日1本作り、YouTube「SEKAOKU Global」（Buffer channelId `6b27a35201be4a856c850b0c`）に投稿する。TikTok には出さない（担当者の指示があるまで）。日本語版の制作・公開が終わってから作る。担当者のOKは待たない。
 - **ネタ：その日の「最新の動き」で、海外のファンが見たくなるもの**を、その日のデータから1つ選ぶ（担当者の例：本日の注目商品、新しく出品された商品、値下げされた商品、レア商品の紹介）。候補と選び方：
