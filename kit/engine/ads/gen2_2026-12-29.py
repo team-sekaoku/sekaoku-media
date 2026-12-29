@@ -259,6 +259,13 @@ const FN={
   s+=txt('持ってるグッズの',{x:1450,y:420,size:92,color:'#fff',stroke:K,sw:22,sc:pop(t,t0+0.2)});
   s+=txt('海外相場、',{x:1450,y:580,size:120,color:P,stroke:'#fff',sw:16,rot:-3,sc:slam(t,t0+0.8)});
   s+=txt('見てみて！',{x:1450,y:740,size:120,color:P,stroke:'#fff',sw:16,rot:-3,sc:slam(t,t0+1.1)});return s;},
+ what6:(t)=>{const z=t<0.05;let s=burst(t,'#B3001B','#E0102F');
+  s+=fig(300,530,640,z?1:pop(t,0),-5);
+  s+=txt('個人でも',{x:1250,y:230,size:150,color:'#fff',stroke:K,sw:30,rot:-3,sc:z?1:slam(t,0)});
+  s+=txt('アニメグッズを',{x:1250,y:410,size:96,color:'#fff',stroke:K,sw:22,sc:z?1:pop(t,0.45)});
+  s+=txt('海外に出品できる',{x:1250,y:580,size:126,color:Y,stroke:K,sw:28,rot:-3,sc:slam(t,0.9)});s+=sparks(t,0.9,1250,580,520);
+  s+=pill('アプリ！',1250,770,76,'#fff',P,pop(t,1.7),2);
+  s+=globe(1720,800,95,t,pop(t,1.2));return s;},
  end:(t,t0)=>{let s=burst(t,'#B3001B','#E0102F')+confetti(t,t0,70);
   s+=appIcon(500,480,380,slam(t,t0),-4);
   s+=txt('セカオク',{x:1260,y:400,size:200,color:Y,stroke:K,sw:32,sc:pop(t,t0+0.1)});
@@ -267,9 +274,9 @@ const FN={
 """
 BUMP=r"""
 const SUBY=940,SUBW=1500,SUBMAX=56,SUBBW=1760,BIGX=1450,BIGY=640,BIGS=120;
-const SC=[[0,2.6,'zero'],[2.6,6.0,'end']];
-const SUB=[[0,2.6,'売れても、販売手数料0円！！'],[2.6,6.0,'セカオク！']];
-const NOTES=[[0,6.0,'※出金時に振込手数料330円（1回ごと）がかかります']];
+const SC=[[0,3.2,'what6'],[3.2,6.0,'end']];
+const SUB=[[0,3.2,'個人でも、アニメグッズを海外に出品できるアプリ！'],[3.2,6.0,'セカオク！']];
+const NOTES=[];
 """
 def write(name,w,h,body,var,sc=None,sub=None,notes=None):
     pre=''
@@ -285,6 +292,6 @@ for kind,(w,h,body) in {'v':(1080,1920,V),'h':(1920,1080,HZ)}.items():
         json.dump({'end':T['dur'],'lines':lines},open(W+f'lines_{kind}{var}.json','w'),ensure_ascii=False,indent=1)
 # bumper reuses horizontal FN (zero/end) with its own SC
 bump_body=BUMP+HZ.split('const SUBY')[1].split('\n',1)[1]
-write('ad2_bumper_6s',1920,1080,bump_body,'Z')
-json.dump({'end':6.0,'lines':[{'id':'bz','start':0.05,'read':'売れても、販売手数料ゼロ円！！','min_speed':1.0},{'id':'end','start':2.75,'read':'セカオク！','min_speed':1.0}]},open(W+'lines_b.json','w'),ensure_ascii=False,indent=1)
+write('ad2_bumper_6s_kojin',1920,1080,bump_body,'Z')
+json.dump({'end':6.0,'lines':[{'id':'bk','start':0.05,'read':'個人でも、アニメグッズを海外に出品できるアプリ！','min_speed':1.0},{'id':'end','start':3.3,'read':'セカオク！','min_speed':1.0}]},open(W+'lines_b.json','w'),ensure_ascii=False,indent=1)
 print('ok')
