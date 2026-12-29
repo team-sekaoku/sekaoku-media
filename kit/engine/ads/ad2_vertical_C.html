@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<!-- Google広告用（国内の出品者向け・ドパガキ版）2026-12-29。ad2_vertical_C -->
+<style>
+html,body{margin:0;background:#000}
+#stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:#111;
+  font-family:'Noto Sans CJK JP','Noto Color Emoji',sans-serif;font-weight:900;color:#fff}
+#stage *{position:absolute;box-sizing:border-box}
+.c{white-space:nowrap;line-height:1.05;text-align:center}
+.full{left:0;top:0;width:1080px;height:1920px}
+</style></head><body><div id="stage"></div>
+<script>
+const W=1080,H=1920,VAR='C',A='../../assets/';
+const Y='#FFE600',P='#E6004F',C='#00E5FF',K='#0B0B12',G='#35E06A',O='#FF8A00',NV='#13307F',R='#FF2D2D';
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),pr=(t,a,b)=>cl((t-a)/(b-a)),lerp=(a,b,x)=>a+(b-a)*x,eo=x=>1-Math.pow(1-x,3);
+const back=x=>{const c=2.4;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const pop=(t,t0,d=0.18)=>t<t0?0:back(pr(t,t0,t0+d));
+const slam=(t,t0,d=0.13)=>t<t0?0:lerp(3.4,1,eo(pr(t,t0,t0+d)));
+const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const shk=(t,t0,d,a)=>{if(t<t0||t>t0+d)return[0,0];const k=1-(t-t0)/d,f=Math.floor(t*30+0.01);return[(rnd(f)*2-1)*a*k,(rnd(f+99)*2-1)*a*k]};
+const wob=(t,sp=6,a=3)=>Math.sin(t*sp)*a;
+function txt(s,o){const {x=W/2,y=H/2,size=100,color='#fff',stroke=K,sw=0,rot=0,sc=1,op=1,sh=''}=o;if(sc<=0||op<=0)return'';
+  return `<div class="c" style="left:${x}px;top:${y}px;font-size:${size}px;color:${color};opacity:${op};${sw?`-webkit-text-stroke:${sw}px ${stroke};paint-order:stroke fill;`:''}${sh?`text-shadow:${sh};`:''}transform:translate(-50%,-50%) rotate(${rot}deg) scale(${sc})">${s}</div>`;}
+function box(o){const {x,y,w,h,bg='#fff',r=0,rot=0,sc=1,op=1,border=''}=o;if(sc<=0||op<=0)return'';
+  return `<div style="left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px;background:${bg};border-radius:${r}px;opacity:${op};${border?`border:${border};`:''}transform:rotate(${rot}deg) scale(${sc})"></div>`;}
+function burst(t,c1,c2){const cx=W/2,cy=H*0.45;return `<div class="full" style="background:repeating-conic-gradient(from ${t*70}deg at ${cx}px ${cy}px, ${c1} 0 9deg, ${c2} 9deg 18deg)"></div><div class="full" style="background:radial-gradient(circle at ${cx}px ${cy}px,rgba(255,255,255,.35),rgba(0,0,0,0) 45%,rgba(0,0,0,.4) 100%)"></div>`;}
+function emo(e,x,y,size,sc=1,rot=0){if(sc<=0)return'';return `<div class="c" style="left:${x}px;top:${y}px;font-size:${size}px;font-family:'Noto Color Emoji';font-weight:400;transform:translate(-50%,-50%) rotate(${rot}deg) scale(${sc})">${e}</div>`;}
+function phone(src,x,y,w,sc=1,rot=0){if(sc<=0)return'';const h=w*1342/620;
+  return `<div style="left:${x-w/2-14}px;top:${y-h/2-14}px;width:${w+28}px;height:${h+28}px;border-radius:${w*0.12}px;background:${K};border:6px solid #fff;overflow:hidden;transform:rotate(${rot}deg) scale(${sc});box-shadow:0 20px 60px rgba(0,0,0,.5)"><img src="${A}${src}.jpg" style="left:8px;top:8px;width:${w}px;height:${h}px;border-radius:${w*0.09}px"></div>`;}
+function fig(x,y,h,sc=1,rot=0){if(sc<=0)return'';const w=h*543/950;
+  return `<div style="left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px;border-radius:30px;overflow:hidden;border:10px solid ${K};background:#fff;transform:rotate(${rot}deg) scale(${sc});box-shadow:0 0 0 8px #fff,0 20px 60px rgba(0,0,0,.5)"><img src="${A}mirei.jpg" style="left:0;top:0;width:100%;height:100%"></div>`;}
+function appIcon(x,y,size,sc=1,rot=0){if(sc<=0)return'';
+  return `<div style="left:${x-size/2}px;top:${y-size/2}px;width:${size}px;height:${size}px;border-radius:${size*0.23}px;overflow:hidden;border:${Math.max(4,size*0.035)}px solid #fff;background:#000;transform:rotate(${rot}deg) scale(${sc})"><img src="${A}logo_s.png" style="left:0;top:0;width:100%;height:100%"></div>`;}
+function globe(x,y,r,t,sc=1){if(sc<=0)return'';let s=`<div style="left:${x-r}px;top:${y-r}px;width:${2*r}px;height:${2*r}px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,#5BC8FF,#1466E0 60%,#0A2E8A);border:10px solid ${K};transform:scale(${sc})">`;
+  for(const [bx,by,bw,bh] of [[0.1,0.3,0.5,0.3],[0.55,0.55,0.4,0.35],[0.95,0.25,0.45,0.25],[1.35,0.6,0.35,0.3],[1.7,0.35,0.4,0.28]]){const px=(((bx-t*0.4)%2)+2)%2;
+    s+=`<div style="left:${(px-0.5)*2*r}px;top:${by*2*r}px;width:${bw*2*r}px;height:${bh*2*r}px;border-radius:45% 55% 50% 40%;background:#3EE07A;border:6px solid ${K}"></div>`;}
+  return s+`</div>`;}
+function pill(s,x,y,size,bgc,color,sc=1,rot=0){if(sc<=0)return'';
+  return `<div class="c" style="left:${x}px;top:${y}px;font-size:${size}px;color:${color};background:${bgc};border:6px solid ${K};border-radius:${size}px;padding:${size*0.22}px ${size*0.55}px;transform:translate(-50%,-50%) rotate(${rot}deg) scale(${sc})">${s}</div>`;}
+function cross(x,y,s,sc=1){if(sc<=0)return'';return box({x,y,w:s,h:s*0.16,bg:R,r:20,rot:45,sc,border:`6px solid ${K}`})+box({x,y,w:s,h:s*0.16,bg:R,r:20,rot:-45,sc,border:`6px solid ${K}`});}
+function qr(x,y,s,sc=1){if(sc<=0)return'';let q=`<div style="left:${x-s/2}px;top:${y-s/2}px;width:${s}px;height:${s}px;background:#fff;border:8px solid ${K};border-radius:16px;transform:scale(${sc})">`;
+  const n=9,c=(s-40)/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const corner=(i<3&&j<3)||(i<3&&j>5)||(i>5&&j<3);const on=corner?((i%3!==1||j%3!==1)&&!(i%3===1&&j%3===1)):rnd(i*17+j*5)>0.5;
+    if(on)q+=`<div style="left:${12+j*c}px;top:${12+i*c}px;width:${c}px;height:${c}px;background:${K}"></div>`;}
+  return q+`</div>`;}
+function ureCard(x,y,w,t,t0,sc=1){if(sc<=0)return'';const h=w*0.78;let s=`<div style="left:${x-w/2}px;top:${y-h/2}px;width:${w}px;height:${h}px;transform:scale(${sc})">`;
+  s+=`<div style="left:0;top:0;width:${w}px;height:${h}px;background:#fff;border:10px solid ${K};border-radius:36px"></div>`;
+  s+=`<div style="left:0;top:0;width:${w}px;height:${h*0.24}px;background:${K};border-radius:36px 36px 0 0"></div>`;
+  s+=`<div class="c" style="left:${w/2}px;top:${h*0.12}px;font-size:${w*0.085}px;color:${Y};transform:translate(-50%,-50%)">ウレAI　参考相場</div>`;
+  s+=`<div class="c" style="left:${w*0.3}px;top:${h*0.45}px;font-size:${w*0.075}px;color:#556;transform:translate(-50%,-50%)">🇯🇵 国内</div>`;
+  s+=`<div class="c" style="left:${w*0.68}px;top:${h*0.45}px;font-size:${w*0.1}px;color:#556;transform:translate(-50%,-50%)">5,000円</div>`;
+  const p=pop(t,t0+0.35);if(p>0){s+=`<div style="left:${w*0.05}px;top:${h*0.6}px;width:${w*0.9}px;height:${h*0.3}px;background:${Y};border:8px solid ${K};border-radius:24px;transform:scale(${p})"></div>`;
+  s+=`<div class="c" style="left:${w*0.3}px;top:${h*0.75}px;font-size:${w*0.075}px;color:${K};transform:translate(-50%,-50%) scale(${p})">🌍 海外</div>`;
+  s+=`<div class="c" style="left:${w*0.68}px;top:${h*0.75}px;font-size:${w*0.13}px;color:${P};transform:translate(-50%,-50%) scale(${p})">8,000円</div>`;}
+  return s+`</div>`;}
+function bars(x,y,hmax,t,t0,sc=1){if(sc<=0)return'';let s='';const bw=W>H?190:200,gap=W>H?60:70;
+  const h1=hmax*0.55,h2=hmax*pr(t,t0,t0+0.25);
+  s+=box({x:x-bw/2-gap/2,y:y-h1/2,w:bw,h:h1,bg:'#9aa0ad',r:16,border:`8px solid ${K}`,sc});
+  s+=txt('国内',{x:x-bw/2-gap/2,y:y+50,size:46,color:'#fff',stroke:K,sw:12,sc});
+  s+=txt('5,000円',{x:x-bw/2-gap/2,y:y-h1-46,size:50,color:'#fff',stroke:K,sw:12,sc});
+  if(t>=t0){s+=box({x:x+bw/2+gap/2,y:y-h2/2,w:bw,h:h2,bg:Y,r:16,border:`8px solid ${K}`,sc});
+    s+=txt('海外',{x:x+bw/2+gap/2,y:y+50,size:46,color:Y,stroke:K,sw:12,sc});
+    s+=txt('8,000円！？',{x:BIGX,y:BIGY,size:BIGS,color:Y,stroke:K,sw:30,rot:-5,sc:slam(t,t0+0.15)});s+=sparks(t,t0+0.15,BIGX,BIGY,300);}
+  return s;}
+function confetti(t,t0,n=50){let s='';const l=t-t0;if(l<0)return'';const cols=[Y,P,C,G,'#fff'];
+  for(let i=0;i<n;i++){const x=rnd(i)*W,y=-40+l*(400+rnd(i+7)*600)+rnd(i+3)*H*0.25;if(y>H)continue;s+=`<div style="left:${x}px;top:${y}px;width:20px;height:34px;background:${cols[i%5]};transform:rotate(${l*400+i*40}deg)"></div>`;}return s;}
+function sparks(t,t0,cx,cy,rr,n=10){let s='';const l=t-t0;if(l<0||l>0.7)return'';for(let i=0;i<n;i++){const a=i/n*6.283+0.3,d=rr*(0.4+eo(l/0.7)*0.8);s+=emo(i%2?'⚡':'✨',cx+Math.cos(a)*d,cy+Math.sin(a)*d,70,1-l/0.7*0.6,i*30);}return s;}
+const SC=[[0, 3.2, "hook"], [3.2, 5.5, "ure"], [5.5, 6.6, "f1"], [6.6, 8.7, "f2"], [8.7, 10.6, "f3"], [10.6, 12.2, "f4"], [12.2, 15.6, "zero"], [15.6, 18.0, "safe"], [18.0, 20.8, "cta"], [20.8, 22.3, "end"]];
+const SUB=[[0, 3.2, "待って！英語できなくても、海外に出品できるって知ってた！？"], [3.2, 5.5, "ウレAIで、海外の相場がすぐ分かる！"], [5.5, 6.6, "英語、いらない！"], [6.6, 8.7, "日本語で出品、自動で翻訳！"], [8.7, 10.6, "発送は、QRかざすだけ！"], [10.6, 12.2, "売上は、日本円で口座へ！"], [12.2, 15.6, "しかも！売れても販売手数料0円！！"], [15.6, 18.0, "支払いを確認してから発送だから、安心！"], [18.0, 20.8, "まずは、持ってるグッズの海外相場、見てみて！"], [20.8, 22.3, "セカオク！"]];
+const NOTES=[[3.2, 5.5, "※ウレAIの参考相場の表示例です。この値段で売れるとは限りません"], [12.2, 15.6, "※出金時に振込手数料330円（1回ごと）がかかります"], [18.0, 20.8, "※ウレAIの参考相場の表示例です。この値段で売れるとは限りません"]];
+
+const SUBY=1640,SUBW=980,SUBMAX=60,SUBBW=1040,BIGX=540,BIGY=800,BIGS=170;
+function hud(t){let s=box({x:180,y:210,w:318,h:92,bg:Y,r:12,border:`6px solid ${K}`})+appIcon(80,210,64)+txt('セカオク',{x:224,y:208,size:44,color:K});
+  s+=box({x:414,y:210,w:112,h:56,bg:P,r:10,border:`5px solid ${K}`})+txt('アプリ',{x:414,y:208,size:30,color:'#fff'});
+  const n=note(t);if(n){const w=Math.min(1040,[...n].length*27+60);s+=box({x:540,y:1752,w,h:52,bg:'rgba(0,0,0,.72)',r:26})+txt(n,{x:540,y:1751,size:27,color:'#fff'});}
+  s+=txt('【PR】セカオクのプロモーションです',{x:540,y:1830,size:26,color:'#fff',op:.9,sw:6});
+  s+=txt('※画面・金額は表示例、演出はイメージです。販売・価格を保証するものではありません',{x:540,y:1868,size:22,color:'#fff',op:.8,sw:5});return s;}
+const FN={
+ hook:(t)=>{const z=t<0.05;let s='';
+  if(VAR==='A'){s+=burst(t,'#B3001B','#E0102F');
+    s+=txt('待って！！',{x:540,y:430,size:170,color:Y,stroke:K,sw:30,rot:-4,sc:z?1:slam(t,0)});
+    s+=txt('そのフィギュア 海外だと',{x:540,y:600,size:72,color:'#fff',stroke:K,sw:18,sc:z?1:pop(t,0.25)});
+    s+=fig(290,1180,560,z?1:pop(t,0.1),-5);s+=bars(780,1450,480,t,1.3,z?1:pop(t,0.3));}
+  else if(VAR==='B'){s+=burst(t,'#007A3D','#00B359');
+    s+=txt('待って！！',{x:540,y:430,size:170,color:Y,stroke:K,sw:30,rot:-4,sc:z?1:slam(t,0)});
+    s+=txt('売れても',{x:540,y:640,size:110,color:'#fff',stroke:K,sw:24,sc:z?1:pop(t,0.3)});
+    s+=box({x:540,y:960,w:960,h:420,bg:'#fff',r:44,border:`12px solid ${K}`,rot:-3,sc:z?1:pop(t,0.6)});
+    s+=txt('販売手数料',{x:540,y:840,size:96,color:NV,rot:-3,sc:z?1:pop(t,0.6)});
+    s+=txt('0円',{x:540,y:1030,size:260,color:P,rot:-3,sc:z?1:slam(t,0.9)});s+=sparks(t,0.9,540,1000,420);
+    s+=txt('のアプリ、知ってる！？',{x:540,y:1290,size:84,color:Y,stroke:K,sw:20,sc:z?1:pop(t,1.6)});}
+  else {s+=burst(t,'#0A2E8A','#1466E0');
+    s+=txt('待って！！',{x:540,y:430,size:170,color:Y,stroke:K,sw:30,rot:-4,sc:z?1:slam(t,0)});
+    s+=box({x:540,y:720,w:520,h:220,bg:'#fff',r:30,border:`10px solid ${K}`,sc:z?1:pop(t,0.2)});s+=txt('英語',{x:540,y:716,size:140,color:NV,sc:z?1:pop(t,0.2)});s+=cross(540,720,330,z?1:slam(t,0.7));
+    s+=txt('できなくても',{x:540,y:950,size:96,color:'#fff',stroke:K,sw:22,sc:z?1:pop(t,0.9)});
+    s+=txt('海外に出品できる！？',{x:540,y:1110,size:104,color:Y,stroke:K,sw:24,rot:-3,sc:z?1:slam(t,1.4)});
+    s+=globe(540,1380,150,t,z?1:pop(t,1.6));}
+  return s;},
+ ure:(t,t0)=>{let s=burst(t,'#E6A800',Y);
+  s+=pill('ウレAI',540,420,70,K,Y,slam(t,t0),-3);
+  s+=ureCard(540,860,820,t,t0,pop(t,t0+0.1));
+  s+=txt('海外の相場が',{x:540,y:1250,size:100,color:'#fff',stroke:K,sw:24,sc:pop(t,t0+0.6)});
+  s+=txt('すぐ分かる！',{x:540,y:1390,size:130,color:P,stroke:'#fff',sw:16,rot:-3,sc:slam(t,t0+0.9)});return s;},
+ f1:(t,t0)=>{let s=burst(t,'#B3001B','#E0102F');
+  s+=box({x:540,y:820,w:700,h:320,bg:'#fff',r:40,border:`12px solid ${K}`,sc:pop(t,t0)});s+=txt('英語',{x:540,y:814,size:210,color:NV,sc:pop(t,t0)});
+  s+=cross(540,820,460,slam(t,t0+0.25));s+=txt('いらない！',{x:540,y:1200,size:136,color:Y,stroke:K,sw:30,rot:-4,sc:slam(t,t0+0.45)});return s;},
+ f2:(t,t0)=>{let s=burst(t,'#0A2E8A','#1466E0');
+  s+=txt('日本語で出品',{x:540,y:420,size:110,color:'#fff',stroke:K,sw:24,sc:slam(t,t0)});
+  s+=phone('s05_translate',540,1000,330,pop(t,t0+0.1),-3);
+  s+=pill('English',250,850,48,'#fff',NV,pop(t,t0+0.6),-8);s+=pill('中文',850,980,48,'#fff',NV,pop(t,t0+0.8),8);
+  s+=txt('自動で翻訳！',{x:540,y:1440,size:130,color:Y,stroke:K,sw:28,rot:-3,sc:slam(t,t0+0.9)});return s;},
+ f3:(t,t0)=>{let s=burst(t,'#007A3D','#00B359');
+  s+=txt('発送は',{x:540,y:420,size:110,color:'#fff',stroke:K,sw:24,sc:slam(t,t0)});
+  s+=phone('s07_ship',360,1000,300,pop(t,t0+0.1),-4);s+=qr(780,930,280,pop(t,t0+0.4));s+=emo('📮',800,1200,150,pop(t,t0+0.6),wob(t,8,6));
+  s+=txt('QRかざすだけ！',{x:540,y:1440,size:122,color:Y,stroke:K,sw:28,rot:-3,sc:slam(t,t0+0.7)});return s;},
+ f4:(t,t0)=>{let s=burst(t,'#5B2BC9','#7F4DFF');
+  s+=txt('売上は',{x:540,y:420,size:110,color:'#fff',stroke:K,sw:24,sc:slam(t,t0)});
+  s+=phone('s06_sales',360,1000,300,pop(t,t0+0.1),-4);s+=emo('🏦',800,900,220,pop(t,t0+0.3),wob(t,6,5));
+  s+=txt('日本円で口座へ！',{x:540,y:1440,size:116,color:Y,stroke:K,sw:28,rot:-3,sc:slam(t,t0+0.5)});return s;},
+ zero:(t,t0)=>{let s=burst(t,'#B3001B','#FF2D55');
+  s+=pill(VAR==='B'?'もう一回！':'しかも！',540,420,80,Y,K,slam(t,t0),-4);
+  s+=txt('売れても',{x:540,y:600,size:100,color:'#fff',stroke:K,sw:24,sc:pop(t,t0+0.3)});
+  s+=box({x:540,y:1000,w:980,h:540,bg:'#fff',r:50,border:`14px solid ${K}`,rot:-3,sc:pop(t,t0+0.5)});
+  s+=txt('販売手数料',{x:540,y:840,size:110,color:NV,rot:-3,sc:pop(t,t0+0.5)});
+  s+=txt('0円',{x:540,y:1070,size:330,color:P,rot:-3,sc:slam(t,t0+1.1)});s+=sparks(t,t0+1.1,540,1040,480,12);
+  return s;},
+ safe:(t,t0)=>{let s=burst(t,'#0A2E8A','#1466E0');
+  s+=emo('🛡️',540,560,300,slam(t,t0),wob(t,4,4));
+  s+=pill('① 購入者が支払い',540,860,58,'#fff',NV,pop(t,t0+0.3),-2);s+=txt('▼',{x:540,y:965,size:60,color:Y,sc:pop(t,t0+0.4)});
+  s+=pill('② 支払いを確認',540,1060,58,'#fff',NV,pop(t,t0+0.5),2);s+=txt('▼',{x:540,y:1165,size:60,color:Y,sc:pop(t,t0+0.6)});
+  s+=pill('③ それから発送',540,1260,58,Y,K,pop(t,t0+0.7),-2);
+  s+=txt('安心！',{x:540,y:1450,size:150,color:Y,stroke:K,sw:30,rot:-4,sc:slam(t,t0+1.3)});return s;},
+ cta:(t,t0)=>{let s=burst(t,'#E6A800',Y);
+  s+=txt('まずは',{x:540,y:400,size:96,color:K,stroke:'#fff',sw:16,sc:slam(t,t0)});
+  s+=txt('持ってるグッズの',{x:540,y:530,size:96,color:'#fff',stroke:K,sw:22,sc:pop(t,t0+0.2)});
+  s+=fig(270,950,500,pop(t,t0+0.3),-5);s+=ureCard(730,940,500,t,t0+0.2,pop(t,t0+0.4));
+  s+=txt('海外相場、見てみて！',{x:540,y:1400,size:104,color:P,stroke:'#fff',sw:16,rot:-3,sc:slam(t,t0+0.9)});return s;},
+ end:(t,t0)=>{let s=burst(t,'#B3001B','#E0102F')+confetti(t,t0,60);
+  s+=appIcon(540,700,400,slam(t,t0),-4);
+  s+=txt('セカオク',{x:540,y:1080,size:190,color:Y,stroke:K,sw:32,sc:pop(t,t0+0.1)});
+  s+=box({x:540,y:1270,w:960,h:100,bg:'#fff',r:50,sc:pop(t,t0+0.35)});
+  s+=txt('日本のアニメグッズを、海外のファンへ',{x:540,y:1268,size:52,color:NV,sc:pop(t,t0+0.35)});return s;}};
+
+function frame(T){let g=SC[SC.length-1];for(const x of SC){if(T>=x[0]&&T<x[1]){g=x;break;}}
+  const [dx,dy]=shk(T,g[0],0.25,26);const s=FN[g[2]](T,g[0]);
+  let fl=0;if(g[0]>0&&T<g[0]+0.1)fl=1-(T-g[0])/0.1;
+  return `<div class="full" style="transform:translate(${dx}px,${dy}px)">${s}</div>${hud(T)}${sub(T)}`+(fl>0?`<div class="full" style="background:#fff;opacity:${fl*0.55}"></div>`:'');}
+function sub(t){for(const [a,b,s] of SUB){if(t>=a&&t<b){const n=[...s].length;const size=Math.max(34,Math.min(SUBMAX,Math.floor(SUBW/n)));
+  return box({x:W/2,y:SUBY,w:SUBBW,h:size*1.75,bg:'rgba(11,11,18,.88)',r:14,border:`5px solid ${Y}`})+txt(s,{x:W/2,y:SUBY-2,size,color:'#fff'});}}return '';}
+function note(t){for(const [a,b,s] of NOTES){if(t>=a&&t<b)return s;}return '';}
+async function seek(t){const st=document.getElementById('stage');st.innerHTML=frame(t);
+  await Promise.all([...st.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));}
+seek(0);
+</script></body></html>
