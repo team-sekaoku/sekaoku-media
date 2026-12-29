@@ -1,0 +1,9 @@
+date,video_file,format,hook,duration_s,platform,post_id,privacy,status,notes
+2026-12-29,videos/ads/2026-12-29_ad_vertical_18s.mp4,縦9:16,旧版（落ち着いた説明）,18.5,Buffer YouTube SEKAOKU,6b3328f887798c4a5e769f62,unlisted,posted,https://www.youtube.com/watch?v=NLKyF0Y_3vw 担当者の指示で作り直したため使わない（YouTube Studio で削除をお願い済み）
+2026-12-29,videos/ads/2026-12-29_ad2_vertical_A.mp4,縦9:16,A価格（海外だと8,000円）,22.3,Postiz YouTube SEKAOKU,cmy87jtl60goamx07l5cqcjer,unlisted,posted,Google広告用・ドパガキ版。担当者のOKで今回だけ Postiz の YouTube を使用（Buffer は1日の投稿上限）
+2026-12-29,videos/ads/2026-12-29_ad2_vertical_B.mp4,縦9:16,B手数料（売れても販売手数料0円）,22.3,Postiz YouTube SEKAOKU,cmy87ju4z0gobmx07go2blfvp,unlisted,posted,同上
+2026-12-29,videos/ads/2026-12-29_ad2_vertical_C.mp4,縦9:16,C英語不要,22.3,Postiz YouTube SEKAOKU,cmy87ju5z0gocmx0793hfouos,unlisted,posted,同上
+2026-12-29,videos/ads/2026-12-29_ad2_horizontal30_A.mp4,横16:9,A価格（海外だと8,000円）,30.0,Postiz YouTube SEKAOKU,cmy87ju6g0godmx071spje8le,unlisted,posted,同上
+2026-12-29,videos/ads/2026-12-29_ad2_horizontal30_B.mp4,横16:9,B手数料（売れても販売手数料0円）,30.0,Postiz YouTube SEKAOKU,cmy87ju7c0goemx07mi6bcels,unlisted,posted,同上
+2026-12-29,videos/ads/2026-12-29_ad2_horizontal30_C.mp4,横16:9,C英語不要,30.0,Postiz YouTube SEKAOKU,cmy87ju9n0gofmx07gvyn1yrj,unlisted,posted,同上
+2026-12-29,videos/ads/2026-12-29_ad2_bumper6.mp4,横16:9,手数料0円（6秒）,6.0,Postiz YouTube SEKAOKU,cmy87juno0gogmx076ajkwjpq,unlisted,posted,同上
