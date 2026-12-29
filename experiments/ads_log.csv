@@ -6,4 +6,5 @@ date,video_file,format,hook,duration_s,platform,post_id,privacy,status,notes
 2026-12-29,videos/ads/2026-12-29_ad2_horizontal30_A.mp4,横16:9,A価格（海外だと8,000円）,30.0,Postiz YouTube SEKAOKU,cmy87ju6g0godmx071spje8le,unlisted,posted,同上
 2026-12-29,videos/ads/2026-12-29_ad2_horizontal30_B.mp4,横16:9,B手数料（売れても販売手数料0円）,30.0,Postiz YouTube SEKAOKU,cmy87ju7c0goemx07mi6bcels,unlisted,posted,同上
 2026-12-29,videos/ads/2026-12-29_ad2_horizontal30_C.mp4,横16:9,C英語不要,30.0,Postiz YouTube SEKAOKU,cmy87ju9n0gofmx07gvyn1yrj,unlisted,posted,同上
-2026-12-29,videos/ads/2026-12-29_ad2_bumper6.mp4,横16:9,手数料0円（6秒）,6.0,Postiz YouTube SEKAOKU,cmy87juno0gogmx076ajkwjpq,unlisted,posted,同上
+2026-12-29,videos/ads/2026-12-29_ad2_bumper6.mp4,横16:9,手数料0円（6秒）,6.0,Postiz YouTube SEKAOKU,cmy87juno0gogmx076ajkwjpq,unlisted,posted,作り直したため使わない（YouTube Studio で削除をお願い）
+2026-12-29,videos/ads/2026-12-29_ad2_bumper6_kojin.mp4,横16:9,何のアプリか（個人でもアニメグッズを海外に出品できるアプリ）,6.0,Postiz YouTube SEKAOKU,cmy87xhv10hlrpr070yht5ztw,unlisted,error,YouTubeの1日のアップロード上限でエラー（You have reached your daily upload limit）。担当者の指示で横6秒を作り直し（0円→何のアプリかをメインに）。前の6秒（cmy87juno0gogmx076ajkwjpq）は使わない
