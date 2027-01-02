@@ -168,6 +168,13 @@
 - 2026-12-06から YouTube は承認なしで自動公開（担当者了承済み）。公開前の自己チェックに通ったら create_post の schedulingType automatic・mode shareNow で公開し、get_post で公開URLを取る
 - 2026-12-08から公開時刻は毎日 朝7:30（日本時間）に固定（担当者決定。テストの条件をそろえるため）。YouTube は create_post の mode customScheduled・dueAt `YYYY-MM-DDT07:30:00+09:00`、TikTok は Postiz の type schedule・date はその日本時間7:30をUTCにした時刻（前日22:30）。制作が7:25を過ぎたら予約せず、その場で公開（shareNow / type now）。予約したら send_later で同じセッションに7:40に戻り、公開できたかを確かめてから報告する
 - 2026-12-07から TikTok は Postiz から自動公開（担当者了承済み）。Postiz の TikTok「SEKAOKU」（tiktok-business、id `cmxblm0i8137kl407rfh17fbw`）に uploadFromUrlTool → integrationSchedulePostTool（type schedule ※上の7:30ルール、DIRECT_POST、brand_organic_toggle true、video_made_with_ai true、brand_content_toggle false、privacy_level PUBLIC_TO_EVERYONE）。UPLOAD は設定が捨てられるので使わない。TikTok Business の動画には非公開設定が効かない（テストでも公開になる）
+- **Instagram「sekaoku_japan」（2027-01-02 担当者が作成・Buffer に連携。Buffer channelId `6b3864e2ff36e1dda27f1bd8`、Instagram ビジネスアカウント）**：2027-01-03 から、日本語のショート（朝7:30の `videos/YYYY-MM-DD_short.mp4` と、夕方17:00の `videos/YYYY-MM-DD_evening_short.mp4`）を、YouTube・TikTok と同じ動画・同じ時刻で Instagram リールにも出す。担当者のOKは待たない
+  - Buffer で、YouTube 用に upload_asset した同じ動画アセットIDを使う（取れないときだけ raw URL でもう一度 upload_asset）。create_post は channelId `6b3864e2ff36e1dda27f1bd8`、schedulingType automatic、mode customScheduled、dueAt は YouTube と同じ（朝 `YYYY-MM-DDT07:30:00+09:00`／夕方 `YYYY-MM-DDT17:00:00+09:00`）、metadata.instagram は type reel・shouldShareToFeed true・isAiGenerated true。assets の video.metadata.thumbnailOffset にカバーのミリ秒
+  - キャプションは TikTok のキャプションをもとにする（冒頭に検索語、短く、ハッシュタグ3〜5個）。Instagram のキャプションのリンクは押せないので、案内は「アプリストアで『セカオク』と検索」（プロフィールのリンクが使えると確かめられた日だけ「プロフィールのリンクから」）。「※動画の価格・売上画面は表示例で、演出を含みます。販売や価格を保証するものではありません。セカオク公式のPR動画です。」「※ナレーションはAI音声です。」と、その日の金額・参考相場の注記を入れる。キャプションも check_words.py にかける
+  - 作る前に list_channels で sekaoku_japan（service instagram）とIDを照合し、list_posts で同じ動画の投稿（予約中・公開済み）がないことを確かめる。予約後に get_post で status scheduled と dueAt、7:40／17:10 の確認で status sent と externalLink を確かめる。予約の時刻を過ぎていたら shareNow
+  - 英語版（SEKAOKU Global）は sekaoku_japan には出さない（英語版の Instagram は別のアカウント @sekaokuglobal、channelId `6b3866c2ff36e1dda27f2c3e`。定期実行の指示文の「10.」に従う）
+  - 記録：log.csv／log_evening.csv の notes に「Instagram sekaoku_japan: Buffer 投稿ID・状態・URL」を書く（列は増やさない）。Instagram だけ失敗しても YouTube・TikTok は止めず、報告と PushNotification の先頭でそれを伝える
+  - 3日後の再生数は、取れれば Buffer の get_post（includeMetrics）で取り、notes に書く（views_3d.csv の total_views は今までどおり YouTube＋TikTok のままにして、前とくらべられるようにする）
 - Postiz で公開できないときだけ、Buffer の TikTok「sekaoku」へ通知型で送り、担当者が「あなたのブランド」をオンにして手動投稿する
 - 自己チェックに引っかかったときは両方とも下書き（saveToDraft）にして担当者に知らせる
 - 下書きを後から公開するときは edit_post に mode shareNow と saveToDraft false の両方を付ける（付けないと下書きのまま残る）
